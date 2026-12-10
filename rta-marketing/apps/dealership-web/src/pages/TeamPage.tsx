@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import { useAuth } from "../auth/AuthContext";
 import { WorkflowModal } from "../components/WorkflowModal";
+import { PasswordInput } from "../components/PasswordInput";
 import { LoadingButton } from "../components/LoadingButton";
 import { api } from "../lib/api";
 import type { AdminUser, BootstrapData, UserRole } from "../types/domain";
@@ -63,7 +64,7 @@ export function TeamPage() {
           }),
         });
       }
-      return api<{ data: AdminUser }>("/dealership/admin/users", {
+      return api<{ data: AdminUser; emailDelivery?: "sent" | "pending" }>("/dealership/admin/users", {
         method: "POST",
         body: JSON.stringify({
           email: value.email.trim(),
@@ -74,8 +75,10 @@ export function TeamPage() {
         }),
       });
     },
-    onSuccess: async (_, variables) => {
-      toast.success(variables.member ? "Team member updated" : "Team member created");
+    onSuccess: async (result, variables) => {
+      if (variables.member) toast.success("Team member updated");
+      else if ("emailDelivery" in result && result.emailDelivery === "sent") toast.success("Team member created. Verification code sent.");
+      else toast.success("Team member created. Ask them to request a new verification code at sign-in.");
       setModalOpen(false);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["dealership", "admin", "users"] }),
@@ -194,7 +197,7 @@ export function TeamPage() {
             <label>Last name<input required maxLength={80} value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} /></label>
             <label>Role<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as WorkspaceRole })}><option value="admin">Administrator</option><option value="employee">Employee / salesperson</option><option value="virtual_assistant">Virtual assistant</option><option value="recruiter">Recruiter reviewer</option><option value="viewer">Read-only viewer</option></select></label>
             {editing && <label>Access status<select value={form.isActive ? "active" : "inactive"} onChange={(event) => setForm({ ...form, isActive: event.target.value === "active" })}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>}
-            <label className="form-span">{editing ? "New password (optional)" : "Temporary password"}<input required={!editing} type="password" minLength={14} maxLength={200} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /><small>{editing ? "Leave blank to keep the current password. Resetting it revokes existing sessions." : "Use at least 14 characters and share it securely."}</small></label>
+            <label className="form-span">{editing ? "New password (optional)" : "Temporary password"}<PasswordInput required={!editing} minLength={14} maxLength={200} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /><small>{editing ? "Leave blank to keep the current password. Resetting it revokes existing sessions." : "Use at least 14 characters and share it securely. A verification code is sent separately to the member’s email."}</small></label>
           </div>
           <footer className="modal-actions"><button type="button" className="filter-button" disabled={saveMember.isPending} onClick={() => setModalOpen(false)}>Cancel</button><LoadingButton type="submit" loading={saveMember.isPending} loadingLabel="Saving…">{editing ? "Save changes" : "Create account"}</LoadingButton></footer>
         </form>

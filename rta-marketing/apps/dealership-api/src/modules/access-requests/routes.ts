@@ -4,9 +4,9 @@ import { z } from "zod";
 import { createOpaqueToken, hashOpaqueToken, hoursFromNow, splitFullName, ACCESS_INVITE_TOKEN_TTL_HOURS } from "../../auth/tokens.js";
 import { hashPassword } from "../../auth/password.js";
 import { env } from "../../config/env.js";
-import { requireCsrf, requireWorkspace } from "../../auth/session.js";
+import { assertCsrf, requireCsrf, requireWorkspace } from "../../auth/session.js";
 import { db } from "../../db/client.js";
-import { accessRequests, auditEvents, sessions, users } from "../../db/schema.js";
+import { accessRequests, auditEvents, sessions, users, workspaces } from "../../db/schema.js";
 import { asyncHandler } from "../../lib/async-handler.js";
 import { AppError } from "../../lib/errors.js";
 import { addressEmail, sendEmailSafely } from "../../services/email/email.service.js";
@@ -83,19 +83,23 @@ publicAccessRequestRouter.post(
   asyncHandler(async (request, response) => {
     const input = requestSchema.parse(request.body);
     const email = input.email.toLowerCase();
+    const viewer = request.user?.role === "viewer" ? request.user : undefined;
+    if (viewer) {
+      await assertCsrf(request);
+      if (viewer.email.toLowerCase() !== email || !viewer.workspaceId) throw new AppError(400, "ACCOUNT_EMAIL_REQUIRED", "Use the email address of your signed-in personal account");
+    }
     const [recent] = await db.select({ id: accessRequests.id }).from(accessRequests).where(and(
       sql`lower(${accessRequests.email}) = ${email}`,
       gt(accessRequests.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)),
       sql`${accessRequests.status} in ('pending', 'approved')`,
     )).limit(1);
     if (recent) throw new AppError(409, "ACCESS_REQUEST_EXISTS", "A recent request for this email is already on file.");
-    const [created] = await db.insert(accessRequests).values({
-      ...input,
-      email,
-      linkedInUrl: input.linkedInUrl || null,
-      message: input.message || null,
-    }).returning({ id: accessRequests.id, createdAt: accessRequests.createdAt });
-    if (!created) throw new Error("Failed to create access request");
+    const created = await db.transaction(async (tx) => {
+      const [row] = await tx.insert(accessRequests).values({ ...input, email, linkedInUrl: input.linkedInUrl || null, message: input.message || null }).returning({ id: accessRequests.id, createdAt: accessRequests.createdAt });
+      if (!row) throw new Error("Failed to create access request");
+      if (viewer?.workspaceId) await tx.insert(auditEvents).values({ workspaceId: viewer.workspaceId, actorUserId: viewer.id, action: "viewer.transfer_requested", entityType: "access_request", entityId: row.id });
+      return row;
+    });
     const applicantNotified = await sendEmailSafely(addressEmail(accessRequestReceivedEmail(input.fullName), { email, name: input.fullName }), "access_request_received");
     const adminNotified = env.ADMIN_NOTIFICATION_EMAIL
       ? await sendEmailSafely(addressEmail(accessRequestAdminEmail({
@@ -169,22 +173,35 @@ adminAccessRequestRouter.patch(
     const invitationToken = createOpaqueToken();
     const passwordHash = hashPassword(createOpaqueToken());
     const result = await db.transaction(async (tx) => {
-      const [existing] = await tx.select({ id: users.id, workspaceId: users.workspaceId, role: users.role, emailVerifiedAt: users.emailVerifiedAt, firstName: users.firstName, lastName: users.lastName }).from(users).where(sql`lower(${users.email}) = ${current.email.toLowerCase()}`).limit(1);
+      const [existing] = await tx.select({ id: users.id, workspaceId: users.workspaceId, role: users.role, emailVerifiedAt: users.emailVerifiedAt, firstName: users.firstName, lastName: users.lastName }).from(users).where(sql`lower(${users.email}) = ${current.email.toLowerCase()}`).limit(1).for("update");
       let userId = existing?.id;
       const invitationRequired = !existing?.emailVerifiedAt;
       if (existing && !["viewer", "recruiter"].includes(existing.role)) throw new AppError(409, "EMAIL_BELONGS_TO_EXISTING_USER", "This email already belongs to a managed team account");
-      if (existing?.workspaceId && existing.workspaceId !== workspaceId) throw new AppError(409, "EMAIL_BELONGS_TO_OTHER_WORKSPACE", "This email already belongs to another workspace");
+      // Only a self-created, single-member demo workspace with explicit authenticated consent can be left.
+      let transferableWorkspace: string | null = null;
+      if (existing?.workspaceId && existing.workspaceId !== workspaceId) {
+        const oldId = existing.workspaceId;
+        if (existing.role === "viewer" && existing.emailVerifiedAt) {
+          const [oldWorkspace] = await tx.select({ id: workspaces.id, mode: workspaces.mode, slug: workspaces.slug }).from(workspaces).where(eq(workspaces.id, oldId)).limit(1).for("update");
+          const members = await tx.select({ id: users.id }).from(users).where(eq(users.workspaceId, oldId)).limit(2);
+          const [signup] = await tx.select({ id: auditEvents.id }).from(auditEvents).where(and(eq(auditEvents.workspaceId, oldId), eq(auditEvents.actorUserId, existing.id), eq(auditEvents.action, "user.signup"), eq(auditEvents.entityId, existing.id))).limit(1);
+          const [consent] = await tx.select({ id: auditEvents.id }).from(auditEvents).where(and(eq(auditEvents.workspaceId, oldId), eq(auditEvents.actorUserId, existing.id), eq(auditEvents.action, "viewer.transfer_requested"), eq(auditEvents.entityType, "access_request"), eq(auditEvents.entityId, id))).limit(1);
+          if (oldWorkspace?.mode === "demo" && /^rta-[0-9a-f-]{36}$/i.test(oldWorkspace.slug) && members.length === 1 && members[0]?.id === existing.id && signup && consent) transferableWorkspace = oldId;
+        }
+        if (!transferableWorkspace) throw new AppError(409, "EMAIL_BELONGS_TO_OTHER_WORKSPACE", "Existing workspace membership cannot be transferred without an eligible personal account and authenticated consent");
+      }
       if (existing) {
-        const [updatedUser] = await tx.update(users).set({ workspaceId, role: "recruiter", isActive: true, emailVerifiedAt: existing.emailVerifiedAt, accessInviteTokenHash: existing.emailVerifiedAt ? null : hashOpaqueToken(invitationToken), accessInviteExpiresAt: existing.emailVerifiedAt ? null : approvedUntil, emailVerificationTokenHash: null, emailVerificationExpiresAt: null, mustChangePassword: false, temporaryPasswordExpiresAt: null, updatedAt: new Date() }).where(and(eq(users.id, existing.id), sql`(${users.workspaceId} is null or ${users.workspaceId} = ${workspaceId})`)).returning({ id: users.id });
+        const [updatedUser] = await tx.update(users).set({ workspaceId, role: "recruiter", isActive: true, emailVerifiedAt: existing.emailVerifiedAt, accessInviteTokenHash: existing.emailVerifiedAt ? null : hashOpaqueToken(invitationToken), accessInviteExpiresAt: existing.emailVerifiedAt ? null : approvedUntil, emailVerificationTokenHash: null, emailVerificationExpiresAt: null, mustChangePassword: false, temporaryPasswordExpiresAt: null, updatedAt: new Date() }).where(and(eq(users.id, existing.id), (transferableWorkspace ? and(eq(users.workspaceId, transferableWorkspace), eq(users.role, "viewer")) : sql`(${users.workspaceId} is null or ${users.workspaceId} = ${workspaceId})`))).returning({ id: users.id });
         if (!updatedUser) throw new AppError(409, "EMAIL_BELONGS_TO_OTHER_WORKSPACE", "This email was assigned to another workspace while access was being approved");
         await tx.delete(sessions).where(eq(sessions.userId, existing.id));
+        if (transferableWorkspace) await tx.insert(auditEvents).values({ workspaceId: transferableWorkspace, actorUserId: existing.id, action: "viewer.transfer_approved", entityType: "access_request", entityId: id, metadata: { destinationWorkspaceId: workspaceId } });
       } else {
         const { firstName, lastName } = splitFullName(current.fullName);
         const [created] = await tx.insert(users).values({ workspaceId, email: current.email.toLowerCase(), passwordHash, firstName, lastName, role: "recruiter", accessInviteTokenHash: hashOpaqueToken(invitationToken), accessInviteExpiresAt: approvedUntil }).returning({ id: users.id });
         if (!created) throw new Error("Failed to create approved recruiter account");
         userId = created.id;
       }
-      const [updated] = await tx.update(accessRequests).set({ status: "approved", grantedPermissions, approvedUntil, provisionedUserId: userId, reviewedAt: new Date(), reviewedByUserId: request.user!.id, notes: input.notes ?? null, updatedAt: new Date() }).where(eq(accessRequests.id, id)).returning();
+      const [updated] = await tx.update(accessRequests).set({ status: "approved", grantedPermissions, approvedUntil, provisionedUserId: userId, reviewedAt: new Date(), reviewedByUserId: request.user!.id, notes: input.notes ?? null, updatedAt: new Date() }).where(and(eq(accessRequests.id, id), eq(accessRequests.status, "pending"))).returning();
       if (!updated) throw new Error("Failed to update access request");
       await tx.insert(auditEvents).values({ workspaceId, actorUserId: request.user!.id, action: "access_request.approved", entityType: "access_request", entityId: id, metadata: { provisionedUserId: userId, grantedPermissions, approvedUntil } });
       return { request: updated, invitationRequired };

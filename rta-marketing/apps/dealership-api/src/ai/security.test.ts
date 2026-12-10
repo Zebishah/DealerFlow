@@ -22,7 +22,7 @@ void test("assistant role policy preserves recruiter, employee, viewer, and admi
   assert.equal(isAssistantToolAllowed("getScrapingStatus", "recruiter"), true);
   assert.equal(isAssistantToolAllowed("getScrapingStatus", "employee"), false);
   assert.equal(isAssistantToolAllowed("troubleshootScraping", "operator"), true);
-  assert.equal(isAssistantToolAllowed("getDashboardSummary", "viewer"), true);
+  assert.equal(isAssistantToolAllowed("getDashboardSummary", "viewer"), false);
 });
 
 void test("tool registry contains only bounded read-only capabilities", () => {
@@ -114,4 +114,20 @@ void test("workspace-required tools fail closed before any database access", asy
   const tool = getAssistantTool("getAnalyticsSummary");
   assert.ok(tool);
   await assert.rejects(() => tool.execute({ period: "month" }, { user: { id: crypto.randomUUID(), workspaceId: null, email: "admin@rta.test", firstName: null, lastName: null, role: "admin", mustChangePassword: false, temporaryPasswordExpiresAt: null, isDemoRecruiter: false } }), { code: "WORKSPACE_REQUIRED" });
+});
+
+void test("viewer demo assistant uses fictional records without querying the database", async () => {
+  const saved = { enabled: env.AI_ENABLED, provider: env.AI_PROVIDER };
+  try {
+    env.AI_ENABLED = false;
+    env.AI_PROVIDER = "none";
+    const answer = await answerAssistantRequest({ message: "Summarize my dashboard", context: { route: "/app/overview" } }, { id: crypto.randomUUID(), workspaceId: crypto.randomUUID(), email: "viewer@example.test", firstName: null, lastName: null, role: "viewer", mustChangePassword: false, temporaryPasswordExpiresAt: null, isDemoRecruiter: false });
+    assert.match(answer.answer, /synthetic portfolio data/i);
+    assert.match(answer.answer, /8 leads/);
+    assert.equal(answer.sources[0]?.label, "Synthetic Dealer Flow demonstration dataset");
+    assert.equal(answer.provider, "deterministic");
+  } finally {
+    env.AI_ENABLED = saved.enabled;
+    env.AI_PROVIDER = saved.provider;
+  }
 });

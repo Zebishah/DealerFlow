@@ -2,6 +2,10 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod";
 import { hashPassword } from "../../auth/password.js";
+import { createVerificationCode, hashVerificationCode, tokenExpiry, VERIFICATION_CODE_TTL_MINUTES } from "../../auth/tokens.js";
+import { env } from "../../config/env.js";
+import { addressEmail, sendEmailSafely } from "../../services/email/email.service.js";
+import { verificationCodeEmail } from "../../services/email/templates.js";
 import { requireCsrf, requireRoles, requireWorkspace } from "../../auth/session.js";
 import { db } from "../../db/client.js";
 import {
@@ -100,6 +104,7 @@ dealershipAdminRouter.post(
     if (existing) throw new AppError(409, "EMAIL_IN_USE", "A user with this email already exists");
 
     const passwordHash = await hashPassword(input.password);
+    const code = createVerificationCode();
     const created = await db.transaction(async (tx) => {
       const [user] = await tx.insert(users).values({
         workspaceId,
@@ -108,6 +113,9 @@ dealershipAdminRouter.post(
         firstName: input.firstName,
         lastName: input.lastName,
         role: input.role,
+        emailVerificationTokenHash: hashVerificationCode(env.SESSION_SECRET, email, code),
+        emailVerificationExpiresAt: tokenExpiry(VERIFICATION_CODE_TTL_MINUTES),
+        emailVerificationSentAt: new Date(),
       }).returning({
         id: users.id,
         email: users.email,
@@ -129,7 +137,9 @@ dealershipAdminRouter.post(
       });
       return user;
     });
-    response.status(201).json({ data: created });
+    const name = [input.firstName, input.lastName].join(" ");
+    const notified = await sendEmailSafely(addressEmail(verificationCodeEmail(name, code, VERIFICATION_CODE_TTL_MINUTES), { email, name }), "verify_email");
+    response.status(201).json({ data: created, emailDelivery: notified ? "sent" : "pending" });
   }),
 );
 
