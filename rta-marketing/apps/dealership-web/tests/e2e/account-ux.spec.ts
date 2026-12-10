@@ -218,3 +218,28 @@ test("the email confirmation stays accessible on mobile", async ({ page }) => {
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter(item => item.impact === "serious" || item.impact === "critical")).toEqual([]);
 });
+
+test("failed login shows an actionable error and restores the submit button", async ({ page }) => {
+  await page.route("**/api/v1/auth/session", route => route.fulfill({ status: 401, json: { error: { code: "AUTH_REQUIRED", message: "Sign in required" } } }));
+  await page.route("**/api/v1/auth/login", route => route.fulfill({ status: 401, json: { error: { code: "INVALID_CREDENTIALS", message: "Email or password is incorrect" } } }));
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill("driver@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page.locator(".login-error-notice")).toContainText("Incorrect email or password. Please try again.");
+  await expect(page.getByRole("button", { name: "Sign in securely" })).toBeEnabled();
+  await expect(page).toHaveURL(/\/login$/);
+});
+
+test("unverified login navigates to code entry without falling back to login", async ({ page }) => {
+  await page.route("**/api/v1/auth/session", route => route.fulfill({ status: 401, json: { error: { code: "AUTH_REQUIRED", message: "Sign in required" } } }));
+  await page.route("**/api/v1/auth/login", route => route.fulfill({ status: 403, json: { error: { code: "EMAIL_VERIFICATION_REQUIRED", message: "Verify your email" } } }));
+  await page.route("**/api/v1/auth/resend-verification", route => route.fulfill({ status: 202, json: { data: { message: "If eligible, a code will be sent." } } }));
+  await page.goto("/login");
+  await page.getByLabel("Email address").fill("driver@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("correct-password");
+  await page.getByRole("button", { name: "Sign in securely" }).click();
+  await expect(page).toHaveURL(/\/verify-email\?email=driver%40example.com$/);
+  await expect(page.getByLabel("Verification code")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Request a new code" })).toHaveAttribute("href", "/resend-verification?email=driver%40example.com");
+});

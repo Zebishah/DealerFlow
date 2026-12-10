@@ -32,6 +32,7 @@ async function refreshCsrfToken(): Promise<boolean> {
     csrfRefreshPromise = fetch(`${API_URL}/auth/csrf`, {
       method: "POST",
       credentials: "include",
+      signal: AbortSignal.timeout(10_000),
     })
       .then(async (response) => {
         if (!response.ok) return false;
@@ -50,6 +51,27 @@ async function refreshCsrfToken(): Promise<boolean> {
 }
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  if (!path.startsWith("/auth/")) return request<T>(path, init);
+  // Bound authentication requests, allowing time for a cold backend start.
+  const controller = new AbortController();
+  const abort = () => controller.abort(init.signal?.reason);
+  if (init.signal?.aborted) abort();
+  else init.signal?.addEventListener("abort", abort, { once: true });
+  const timer = window.setTimeout(() => controller.abort(), 65_000);
+  try {
+    return await request<T>(path, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted && !init.signal?.aborted) {
+      throw new ApiError(408, "AUTH_TIMEOUT", "The service is taking longer than expected. Please try again.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+    init.signal?.removeEventListener("abort", abort);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers);
   if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
   if (csrfToken && init.method && init.method !== "GET") headers.set("x-csrf-token", csrfToken);
@@ -78,7 +100,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     init.method !== "GET" &&
     (response.status === 403 || response.status === 401)
   ) {
-    const payload = await response.clone().json().catch(() => null) as { error?: { code?: string } } | null;
+    const payload = await response.clone().json().catch((error) => { if (init.signal?.aborted) throw error; return null; }) as { error?: { code?: string } } | null;
     const csrfFailure = payload?.error?.code === "CSRF_INVALID" || payload?.error?.code === "CSRF_REQUIRED";
     if (csrfFailure && await refreshCsrfToken()) {
       const retryHeaders = new Headers(init.headers);
@@ -90,14 +112,16 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   if (!response.ok) {
-    const payload = await response.json().catch(() => null) as {
+    const payload = await response.json().catch((error) => { if (init.signal?.aborted) throw error; return null; }) as {
       error?: { code?: string; message?: string; requestId?: string };
     } | null;
     const detail = payload?.error?.message;
     throw new ApiError(
       response.status,
       payload?.error?.code ?? "REQUEST_FAILED",
-      response.status >= 500
+      response.status === 401 && payload?.error?.code === "INVALID_CREDENTIALS"
+        ? "Incorrect email or password. Please try again."
+        : response.status >= 500
         ? "Dealer Flow couldn’t complete the request. Please try again shortly."
         : (typeof detail === "string" && detail.trim()) || (response.status === 429
           ? "Too many requests. Wait a moment and try again."

@@ -343,3 +343,5 @@ body { background: #f3f4ee; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.login-error-notice{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1px solid #edc9bf;border-radius:10px;background:#fff5ef;color:#923425;font-size:13px;line-height:1.5}.login-error-notice>svg{flex-shrink:0;margin-top:2px}.login-error-notice strong{display:block;font-weight:650}.login-error-notice p{margin:3px 0 0;color:inherit}.login-wait-notice{margin:0;padding:10px 12px;border-radius:8px;background:#eef2e7;color:#405a49;font-size:12px;line-height:1.6}

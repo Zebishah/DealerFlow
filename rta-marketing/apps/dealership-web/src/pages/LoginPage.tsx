@@ -1,5 +1,6 @@
 import { LoadingButton } from "../components/LoadingButton";
 import {
+  AlertCircle,
   ArrowRight,
   Car as CarFront,
   Eye,
@@ -7,7 +8,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { AuthStory } from "../components/AuthPageLayout";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import { useAuth } from "../auth/AuthContext";
 import type { UserRole } from "../types/domain";
@@ -29,11 +30,18 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!submitting) return;
+    const timer = window.setTimeout(() => setSlow(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [submitting]);
   if (user) return <Redirect to={loginReturnPath()} />;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (submitting) return;
+    setSlow(false);
     setSubmitting(true);
     setErrorMessage("");
     try {
@@ -51,7 +59,12 @@ export function LoginPage() {
         }
         return;
       }
-      setErrorMessage(error instanceof Error ? error.message : "Sign in failed");
+      const message = error instanceof ApiError && error.code === "INVALID_CREDENTIALS"
+        ? "Incorrect email or password. Please try again."
+        : error instanceof Error && error.message.trim()
+          ? error.message : "Unable to sign in. Please try again.";
+      setErrorMessage(message);
+      toast.error(message, { id: "auth-sign-in-error" });
     } finally {
       setSubmitting(false);
     }
@@ -62,15 +75,18 @@ export function LoginPage() {
   }
 
   async function enterRoleDemo(role: "recruiter" | "employee" | "virtual_assistant") {
+    if (submitting) return;
+    setErrorMessage("");
+    setSlow(false);
     setSubmitting(true);
     try {
       await demoLogin(role);
       navigate(loginReturnPath(), { replace: true });
       toast.success(`${roleLabel(role)} preview opened`);
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : "Demo access is unavailable",
-      );
+      const message = error instanceof Error && error.message.trim() ? error.message : "Demo access is unavailable. Please try again.";
+      setErrorMessage(message);
+      toast.error(message, { id: "auth-demo-error" });
     } finally {
       setSubmitting(false);
     }
@@ -117,7 +133,6 @@ export function LoginPage() {
                   placeholder="Enter your password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  minLength={8}
                   required
                 />
                 <button
@@ -130,7 +145,8 @@ export function LoginPage() {
                 </button>
               </div>
             </label>
-            {errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}
+            {errorMessage && <div className="login-error-notice" role="alert"><AlertCircle size={19} aria-hidden="true" /><div><strong>Unable to sign in</strong><p>{errorMessage}</p></div></div>}
+            {submitting && slow && <p className="login-wait-notice" role="status">The service may be waking up. Your request is still in progress.</p>}
             <LoadingButton className="submit-button" loading={submitting} loadingLabel="Signing in…" type="submit">
               Sign in securely <ArrowRight size={18} />
             </LoadingButton>

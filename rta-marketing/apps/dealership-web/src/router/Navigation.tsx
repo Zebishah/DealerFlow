@@ -4,20 +4,20 @@ interface NavigationValue { path: string; navigate(path: string, options?: { rep
 const NavigationContext = createContext<NavigationValue | null>(null);
 
 export function NavigationProvider({ children }: { children: ReactNode }) {
-  const [path, setPath] = useState(window.location.pathname);
+  const [location, setLocation] = useState(() => window.location.pathname + window.location.search + window.location.hash);
   useEffect(() => {
-    const handlePopState = () => setPath(window.location.pathname);
+    const handlePopState = () => setLocation(window.location.pathname + window.location.search + window.location.hash);
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
   }, []);
   const value = useMemo<NavigationValue>(() => ({
-    path,
+    path: new URL(location, window.location.origin).pathname,
     navigate(nextPath, options) {
       window.history[options?.replace ? "replaceState" : "pushState"]({}, "", nextPath);
-      setPath(nextPath);
+      setLocation(window.location.pathname + window.location.search + window.location.hash);
       window.scrollTo({ top: 0, behavior: "instant" });
     },
-  }), [path]);
+  }), [location]);
   return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
 }
 
