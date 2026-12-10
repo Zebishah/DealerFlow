@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Mail, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import { VerificationCodeForm } from "./VerificationCodeForm";
 import { Link } from "../router/Navigation";
 
 type EmailDelivery = "sent" | "pending" | "requested";
@@ -63,23 +64,24 @@ export function AuthEmailConfirmation({ email, purpose, delivery = "requested", 
       </h1>
       <p>
         {emailDelivery === "sent"
-          ? "We sent a verification link to:"
+          ? "We sent a verification code to:"
           : emailDelivery === "pending"
             ? "Your account is created, but we couldn’t send the verification email yet. Your email address is:"
             : isReset
               ? "If this email belongs to a verified Dealer Flow account, you’ll receive a password reset link:"
-              : "If this account still needs verification, you’ll receive a verification link:"}
+              : "If this account still needs verification, you’ll receive a verification code:"}
       </p>
       <strong className="auth-email-address">{email}</strong>
-      <p>{isReset ? "Open the email and select the reset link to choose a new password." : "Open the email and select the verification link, then return here to sign in."}</p>
+      <p>{isReset ? "Open the email and select the reset link to choose a new password." : "Enter the six-digit code from your email below."}</p>
       <div className="auth-email-help">
-        <strong>{emailDelivery === "pending" ? "Send your verification link" : "Can’t find the email?"}</strong>
+        <strong>{emailDelivery === "pending" ? "Send your verification code" : "Can’t find the email?"}</strong>
         <p>{emailDelivery === "pending" ? "Wait a minute, then try sending it again below." : "Allow a few minutes for it to arrive, and check your spam or junk folder. You can request another email below."}</p>
       </div>
       <div className="auth-email-feedback" role="status" aria-live="polite">
-        {resent && "Another email has been requested. If the account is eligible, check your inbox and use the newest link."}
+        {resent && "Another email has been requested. If the account is eligible, check your inbox and use the newest message."}
       </div>
       {error && <p className="auth-email-error" role="alert">{error}</p>}
+      {!isReset && <VerificationCodeForm email={email} />}
       <div className="auth-email-actions">
         <button type="button" className="submit-button" disabled={sending || secondsLeft > 0} onClick={() => void resend()}>
           <RefreshCw size={16} aria-hidden="true" />

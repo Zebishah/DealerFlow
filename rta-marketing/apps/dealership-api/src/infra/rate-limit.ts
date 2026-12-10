@@ -124,12 +124,13 @@ type RateLimitOptions = Partial<Omit<Options, "store" | "keyGenerator" | "window
   windowMs: number;
   limit: number;
   identityMode?: "ip" | "user-or-ip";
+  identityKey?: NonNullable<Options["keyGenerator"]>;
   dailyUtc?: boolean;
   store?: Store;
 };
 
 export function createRateLimiter(options: RateLimitOptions) {
-  const { namespace, windowMs, limit, identityMode = "ip", dailyUtc = false, store, ...rest } = options;
+  const { namespace, windowMs, limit, identityMode = "ip", identityKey, dailyUtc = false, store, ...rest } = options;
   const selectedStore = store ?? createRateLimitStore({
     namespace,
     windowMs,
@@ -141,7 +142,7 @@ export function createRateLimiter(options: RateLimitOptions) {
     windowMs,
     limit,
     ...(selectedStore ? { store: selectedStore } : {}),
-    keyGenerator: (request) => privacySafeIdentifier(namespace, rateLimitIdentity(request, identityMode)),
+    keyGenerator: async (request, response) => privacySafeIdentifier(namespace, identityKey ? await identityKey(request, response) : rateLimitIdentity(request, identityMode)),
   });
 }
 

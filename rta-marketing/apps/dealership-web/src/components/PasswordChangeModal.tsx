@@ -1,3 +1,4 @@
+import { PasswordInput } from "./PasswordInput";
 import { useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import { useAuth } from "../auth/AuthContext";
@@ -44,9 +45,9 @@ export function PasswordChangeModal({ suspended = false, onSignOut }: { suspende
   return <WorkflowModal open={!suspended} dismissible={false} className="confirmation-modal" eyebrow="SECURITY CHECK" title="Set your private password" description="Replace your temporary password before using the workspace. Use at least 14 characters for your new password." busy={submitting} onClose={() => undefined}>
     <form className="workflow-form" onSubmit={submit} aria-busy={submitting}>
       <div className="form-grid">
-        <label className="form-span">Temporary password<input type="password" autoComplete="current-password" minLength={8} maxLength={200} required disabled={submitting} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
-        <label className="form-span">New password<input type="password" autoComplete="new-password" minLength={14} maxLength={200} required disabled={submitting} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
-        <label className="form-span">Confirm new password<input type="password" autoComplete="new-password" minLength={14} maxLength={200} required disabled={submitting} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
+        <label className="form-span">Temporary password<PasswordInput autoComplete="current-password" minLength={8} maxLength={200} required disabled={submitting} value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label>
+        <label className="form-span">New password<PasswordInput autoComplete="new-password" minLength={14} maxLength={200} required disabled={submitting} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label>
+        <label className="form-span">Confirm new password<PasswordInput autoComplete="new-password" minLength={14} maxLength={200} required disabled={submitting} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <footer className="modal-actions">

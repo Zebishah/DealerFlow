@@ -75,9 +75,10 @@ it.each(["sent", "pending"] as const)("uses the signup delivery status when emai
   expect(screen.getByText("driver@example.com")).toBeVisible();
   if (emailDelivery === "pending") {
     expect(screen.getByText(/couldn’t send the verification email yet/)).toBeVisible();
-    expect(screen.queryByText(/We sent a verification link/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/We sent a verification code/)).not.toBeInTheDocument();
   } else {
-    expect(screen.getByText("We sent a verification link to:")).toBeVisible();
+    expect(screen.getByText("We sent a verification code to:")).toBeVisible();
+    expect(screen.getByLabelText("Verification code")).toBeVisible();
   }
 });
 

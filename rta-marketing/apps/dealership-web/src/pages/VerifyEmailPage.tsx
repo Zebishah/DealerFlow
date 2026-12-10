@@ -2,6 +2,7 @@ import { AlertCircle, ArrowRight, CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { Link } from "../router/Navigation";
+import { VerificationCodeForm } from "../components/VerificationCodeForm";
 import { AuthBrand } from "../components/AuthBrand";
 import { AuthPageLayout } from "../components/AuthPageLayout";
 
@@ -48,6 +49,8 @@ export function VerifyEmailPage() {
     setState("verifying");
     setAttempt((value) => value + 1);
   }
+
+  if (!token) return <AuthPageLayout><AuthBrand /><div className="auth-card-heading"><span className="eyebrow">EMAIL VERIFICATION</span><h1>Check your inbox.</h1><p>Enter your six-digit verification code to confirm your account.</p></div><VerificationCodeForm email={new URLSearchParams(window.location.search).get("email") ?? ""} /><Link className="auth-back-link" to="/resend-verification">Request a new code</Link><Link className="auth-back-link" to="/login">Back to sign in</Link></AuthPageLayout>;
 
   const success = state === "verified" || state === "already_verified";
   const title = state === "verifying" ? "Checking your link."

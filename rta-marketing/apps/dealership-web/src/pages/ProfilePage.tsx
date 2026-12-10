@@ -1,3 +1,4 @@
+import { PasswordInput } from "../components/PasswordInput";
 import { useMutation } from "@tanstack/react-query";
 import { KeyRound, Save, ShieldCheck, User } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -57,7 +58,7 @@ export function ProfilePage() {
       </form>
       <form className="surface settings-card" onSubmit={changePassword}>
         <header><span><KeyRound /></span><div><h3>Change password</h3><p>Changing your password revokes every other active session.</p></div></header>
-        <div className="settings-fields single"><label>Current password<input required type="password" minLength={8} maxLength={200} autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label><label>New password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label><label>Confirm new password<input required type="password" minLength={14} maxLength={200} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label></div>
+        <div className="settings-fields single"><label>Current password<PasswordInput required minLength={8} maxLength={200} autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} /></label><label>New password<PasswordInput required minLength={14} maxLength={200} autoComplete="new-password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} /></label><label>Confirm new password<PasswordInput required minLength={14} maxLength={200} autoComplete="new-password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} /></label></div>
         <footer><LoadingButton loading={password.isPending} loadingLabel="Updating…"><ShieldCheck size={16} />Update password</LoadingButton></footer>
       </form>
     </section>

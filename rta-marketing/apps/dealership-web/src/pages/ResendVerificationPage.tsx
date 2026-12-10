@@ -45,8 +45,8 @@ export function ResendVerificationPage() {
         <>
           <div className="auth-card-heading">
             <span className="eyebrow">EMAIL VERIFICATION</span>
-            <h1>Resend the link.</h1>
-            <p>Enter your email and we will send a fresh verification link when needed.</p>
+            <h1>Resend your code.</h1>
+            <p>Enter your email and we will send a fresh six-digit verification code when needed.</p>
           </div>
           <form className="auth-form" onSubmit={submit} aria-busy={submitting}>
             <label>Email address<input ref={emailInput} type="email" autoComplete="email" required value={email} disabled={submitting} onChange={(event) => setEmail(event.target.value)} /></label>

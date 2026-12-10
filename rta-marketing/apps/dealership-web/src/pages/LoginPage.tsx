@@ -11,7 +11,7 @@ import { useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 import { useAuth } from "../auth/AuthContext";
 import type { UserRole } from "../types/domain";
-import { ApiError } from "../lib/api";
+import { ApiError, api } from "../lib/api";
 import { Link, Redirect, useNavigation } from "../router/Navigation";
 
 function loginReturnPath(): string {
@@ -42,8 +42,13 @@ export function LoginPage() {
       toast.success("Signed in successfully. Welcome back!", { id: "auth-sign-in" });
     } catch (error) {
       if (error instanceof ApiError && error.code === "EMAIL_VERIFICATION_REQUIRED") {
-        // Email-link verification has a dedicated page; keep the sign-in view uncluttered.
-        navigate(`/resend-verification?email=${encodeURIComponent(email.trim())}`, { replace: true });
+        // Correct credentials were accepted, but the address is not verified.
+        try {
+          await api("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email: email.trim() }) });
+          navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`, { replace: true });
+        } catch {
+          navigate(`/resend-verification?email=${encodeURIComponent(email.trim())}`, { replace: true });
+        }
         return;
       }
       setErrorMessage(error instanceof Error ? error.message : "Sign in failed");

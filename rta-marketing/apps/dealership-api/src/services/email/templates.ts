@@ -74,3 +74,12 @@ export function accessDecisionEmail(kind: "rejected" | "revoked" | "extended", n
     tag: `access_${kind}`,
   };
 }
+
+export function verificationCodeEmail(name: string, code: string, expiresMinutes: number, useCase: EmailUseCase = "verify_email") {
+  return {
+    subject: "Your Dealer Flow verification code",
+    htmlContent: layout("Verify your Dealer Flow account", "Enter your six-digit code to verify your email.", `<h1 style="margin:0 0 18px;font-size:30px">Verify your email</h1>${paragraphs([`Hi ${escapeHtml(name || "there")},`, "Enter this code on the Dealer Flow verification screen."])}<p style="font-size:32px;font-weight:700;letter-spacing:8px;padding:18px;background:#f2f5f3;border-radius:8px;text-align:center">${escapeHtml(code)}</p><p>This code expires in ${expiresMinutes} minutes. Never share it. If you did not request this, ignore this email.</p>`),
+    textContent: `Hi ${name || "there"},\n\nYour Dealer Flow verification code: ${code}\n\nEnter it on the verification screen within ${expiresMinutes} minutes. Never share it.`,
+    tag: useCase,
+  };
+}

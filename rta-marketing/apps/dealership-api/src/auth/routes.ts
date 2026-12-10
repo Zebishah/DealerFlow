@@ -2,14 +2,14 @@ import { randomUUID } from "node:crypto";
 import { Router, type Response } from "express";
 import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
-import { createOpaqueToken, hashOpaqueToken, RESET_TOKEN_TTL_MINUTES, splitFullName, tokenExpiry, VERIFICATION_TOKEN_TTL_MINUTES } from "./tokens.js";
+import { createOpaqueToken, hashOpaqueToken, RESET_TOKEN_TTL_MINUTES, splitFullName, tokenExpiry, createVerificationCode, hashVerificationCode, VERIFICATION_CODE_TTL_MINUTES } from "./tokens.js";
 import { env } from "../config/env.js";
 import { db } from "../db/client.js";
 import { auditEvents, sessions, users, workspaces } from "../db/schema.js";
 import { asyncHandler } from "../lib/async-handler.js";
 import { AppError } from "../lib/errors.js";
 import { addressEmail, sendEmailSafely } from "../services/email/email.service.js";
-import { verificationEmail, passwordResetEmail } from "../services/email/templates.js";
+import { verificationCodeEmail, passwordResetEmail } from "../services/email/templates.js";
 import { hashPassword, verifyPassword } from "./password.js";
 import { createSession, requireCsrf, requireSession, rotateCsrfToken, sessionCookieOptions } from "./session.js";
 import { createRateLimiter } from "../infra/rate-limit.js";
@@ -118,6 +118,8 @@ function authResponse(response: Response, user: NonNullable<Awaited<ReturnType<t
 
 const signupLimiter = createRateLimiter({ namespace: "auth:signup", windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false });
 const verificationLimiter = createRateLimiter({ namespace: "auth:verification", windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false });
+const codeClaimLimiter = createRateLimiter({ namespace: "auth:code-claim", windowMs: 10 * 60_000, limit: 20, standardHeaders: "draft-8", legacyHeaders: false });
+const codeAccountLimiter = createRateLimiter({ namespace: "auth:code-account", windowMs: 10 * 60_000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false, identityKey: (request) => { const parsed = emailSchema.safeParse(request.body); return parsed.success ? parsed.data.email.toLowerCase() : "invalid"; } });
 const passwordResetLimiter = createRateLimiter({ namespace: "auth:password-reset", windowMs: 60 * 60 * 1000, limit: 5, standardHeaders: "draft-8", legacyHeaders: false });
 
 function publicUrl(path: string): string {
@@ -129,10 +131,10 @@ function displayName(user: { firstName: string | null; lastName: string | null; 
 }
 
 async function sendVerification(user: NonNullable<Awaited<ReturnType<typeof findUser>>>, useCase: "verify_email" | "resend_verification"): Promise<boolean> {
-  const rawToken = createOpaqueToken();
-  const expiresAt = tokenExpiry(VERIFICATION_TOKEN_TTL_MINUTES);
-  await db.update(users).set({ emailVerificationTokenHash: hashOpaqueToken(rawToken), emailVerificationExpiresAt: expiresAt, emailVerificationSentAt: new Date(), updatedAt: new Date() }).where(eq(users.id, user.id));
-  return sendEmailSafely(addressEmail(verificationEmail(displayName(user), publicUrl(`/verify-email#token=${encodeURIComponent(rawToken)}`), VERIFICATION_TOKEN_TTL_MINUTES, useCase), { email: user.email, name: displayName(user) }), useCase);
+  const code = createVerificationCode();
+  const expiresAt = tokenExpiry(VERIFICATION_CODE_TTL_MINUTES);
+  await db.update(users).set({ emailVerificationTokenHash: hashVerificationCode(env.SESSION_SECRET, user.email, code), emailVerificationExpiresAt: expiresAt, emailVerificationSentAt: new Date(), updatedAt: new Date() }).where(eq(users.id, user.id));
+  return sendEmailSafely(addressEmail(verificationCodeEmail(displayName(user), code, VERIFICATION_CODE_TTL_MINUTES, useCase), { email: user.email, name: displayName(user) }), useCase);
 }
 
 export const authRouter = Router();
@@ -146,8 +148,8 @@ authRouter.post(
     const [existing] = await db.select({ id: users.id }).from(users).where(sql`lower(${users.email}) = ${email}`).limit(1);
     if (existing) throw new AppError(409, "EMAIL_IN_USE", "An account with this email already exists");
     const { firstName, lastName } = splitFullName(input.fullName);
-    const rawToken = createOpaqueToken();
-    const verificationExpiresAt = tokenExpiry(VERIFICATION_TOKEN_TTL_MINUTES);
+    const code = createVerificationCode();
+    const verificationExpiresAt = tokenExpiry(VERIFICATION_CODE_TTL_MINUTES);
     const created = await db.transaction(async (tx) => {
       const [workspace] = await tx.insert(workspaces).values({ slug: `rta-${randomUUID()}`, name: `${firstName}'s Dealer Flow workspace`, mode: "demo" }).returning({ id: workspaces.id });
       if (!workspace) throw new Error("Failed to create workspace");
@@ -158,7 +160,7 @@ authRouter.post(
         firstName,
         lastName,
         role: "viewer",
-        emailVerificationTokenHash: hashOpaqueToken(rawToken),
+        emailVerificationTokenHash: hashVerificationCode(env.SESSION_SECRET, email, code),
         emailVerificationExpiresAt: verificationExpiresAt,
         emailVerificationSentAt: new Date(),
       }).returning({ id: users.id, workspaceId: users.workspaceId, email: users.email });
@@ -166,7 +168,7 @@ authRouter.post(
       await tx.insert(auditEvents).values({ workspaceId: workspace.id, actorUserId: user.id, action: "user.signup", entityType: "user", entityId: user.id });
       return { ...user, firstName, lastName };
     });
-    const delivered = await sendEmailSafely(addressEmail(verificationEmail(input.fullName, publicUrl(`/verify-email#token=${encodeURIComponent(rawToken)}`), VERIFICATION_TOKEN_TTL_MINUTES), { email, name: input.fullName }), "verify_email");
+    const delivered = await sendEmailSafely(addressEmail(verificationCodeEmail(input.fullName, code, VERIFICATION_CODE_TTL_MINUTES), { email, name: input.fullName }), "verify_email");
     response.status(202).json({ data: { email: created.email, verificationRequired: true, emailDelivery: delivered ? "sent" : "pending" } });
   }),
 );
@@ -208,6 +210,28 @@ const verifyEmailHandler = asyncHandler(async (request, response) => {
     });
     response.json({ data: { status: "verified" } });
 });
+
+authRouter.post(
+  "/verify-email-code",
+  codeClaimLimiter,
+  codeAccountLimiter,
+  asyncHandler(async (request, response) => {
+    const input = emailSchema.extend({ code: z.string().regex(/^\d{6}$/) }).parse(request.body);
+    const email = input.email.toLowerCase();
+    const codeHash = hashVerificationCode(env.SESSION_SECRET, email, input.code);
+    await db.transaction(async (tx) => {
+      const [verified] = await tx.update(users).set({
+        emailVerifiedAt: new Date(), emailVerificationTokenHash: null,
+        emailVerificationExpiresAt: null, emailVerificationSentAt: null, updatedAt: new Date(),
+      }).where(and(sql`lower(${users.email}) = ${email}`, eq(users.emailVerificationTokenHash, codeHash),
+        eq(users.isActive, true), isNull(users.emailVerifiedAt), sql`${users.emailVerificationExpiresAt} > NOW()`))
+        .returning({ id: users.id, workspaceId: users.workspaceId });
+      if (!verified) throw new AppError(400, "INVALID_VERIFICATION_CODE", "This code is incorrect, expired or already used. Request a new code if needed.");
+      if (verified.workspaceId) await tx.insert(auditEvents).values({ workspaceId: verified.workspaceId, actorUserId: verified.id, action: "user.email_verified", entityType: "user", entityId: verified.id });
+    });
+    response.json({ data: { status: "verified" } });
+  }),
+);
 
 authRouter.get("/verify-email", verifyEmailHandler);
 authRouter.post("/verify-email", verificationLimiter, verifyEmailHandler);
