@@ -165,10 +165,17 @@ function assertEmployeeSaleStatus(user: AuthenticatedUser, status: SaleStatus | 
   }
 }
 
+import { viewerPreview } from "./viewer-preview.js";
+
 export const dealershipRouter = Router();
 dealershipRouter.use(requireSession);
 dealershipRouter.use("/admin", dealershipAdminRouter);
 dealershipRouter.use("/documents", documentRouter);
+
+dealershipRouter.get("/viewer-preview", requireRoles("viewer"), (_request, response) => {
+  response.set("Cache-Control", "private, no-store");
+  response.json({ data: viewerPreview() });
+});
 
 dealershipRouter.get(
   "/bootstrap",

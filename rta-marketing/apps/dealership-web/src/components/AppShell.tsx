@@ -28,6 +28,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../auth/AuthContext";
+import { isViewerPreviewPath } from "../app/viewer-preview-routes";
 import { api } from "../lib/api";
 import type { BootstrapData, UserRole } from "../types/domain";
 import { NavLink, useNavigation } from "../router/Navigation";
@@ -166,7 +167,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryKey: ["dealership", "bootstrap"],
     queryFn: () => api<{ data: BootstrapData }>("/dealership/bootstrap").then((value) => value.data),
     staleTime: 5 * 60_000,
-    enabled: Boolean(user?.workspaceId),
+    enabled: Boolean(user?.workspaceId && user.role !== "viewer"),
   });
   const notifications = useQuery({
     queryKey: ["customer-operations", "notifications"],
@@ -177,7 +178,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   if (!user) return null;
   const key = path.split("/").at(-1) ?? "overview";
   const [title, subtitle] = pageTitles[key] ?? pageTitles.overview!;
-  const items = nav.filter((item) => (item.roles as readonly UserRole[]).includes(user.role));
+  const items = nav.filter((item) => (item.roles as readonly UserRole[]).includes(user.role) || isViewerPreviewPath(item.to, user.role));
   const workspace = bootstrap.data?.workspace;
   const contextualPrompts: Record<string, string> = {
     "my-day": user.role === "employee" ? "What should I prioritize today?" : "What should I work on first today?",
@@ -236,7 +237,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     {mobileOpen && <button type="button" data-dialog-backdrop tabIndex={-1} className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside ref={sideNav} id="workspace-navigation" className={`side-nav ${mobileOpen ? "open" : ""}`} role={isMobile ? "dialog" : undefined} aria-modal={isMobile && mobileOpen ? true : undefined} aria-label="Workspace navigation" aria-hidden={isMobile && !mobileOpen ? true : undefined} tabIndex={-1}>
       <div className="brand-row"><div className="brand-symbol"><Car size={22} /></div><div><strong>Dealer Flow</strong><span>DEALERSHIP INTELLIGENCE</span></div><button onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X /></button></div>
-      <div className="workspace-card"><span>WORKSPACE</span><strong>{workspace?.name ?? (user.workspaceId ? (bootstrap.isError ? "Workspace unavailable" : bootstrap.isPending ? "Loading workspace…" : "Your workspace") : "Platform operations")}</strong><small><i />{user.workspaceId ? "Workspace operations" : "Acquisition control plane"}</small></div>
+      <div className="workspace-card"><span>WORKSPACE</span><strong>{user.role === "viewer" ? "Portfolio demonstration" : workspace?.name ?? (user.workspaceId ? (bootstrap.isError ? "Workspace unavailable" : bootstrap.isPending ? "Loading workspace…" : "Your workspace") : "Platform operations")}</strong><small><i />{user.role === "viewer" ? "Synthetic records · read only" : user.workspaceId ? "Workspace operations" : "Acquisition control plane"}</small></div>
       <nav aria-label="Primary navigation">
         {renderNavGroup("WORKSPACE", workspacePaths)}
         {renderNavGroup("CUSTOMER OPERATIONS", customerOpsPaths)}

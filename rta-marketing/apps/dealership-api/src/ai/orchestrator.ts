@@ -1,4 +1,5 @@
 import { env } from "../config/env.js";
+import { viewerPreview, viewerPreviewPaths } from "../modules/dealership/viewer-preview.js";
 import type { AuthenticatedUser } from "../auth/session.js";
 import { AppError } from "../lib/errors.js";
 import { assistantAnswerSchema, assistantRequestSchema, type AssistantAnswer, type AssistantContext, type AssistantRequest } from "./contracts.js";
@@ -279,6 +280,23 @@ export async function answerAssistantRequest(input: unknown, user?: Authenticate
   incrementMetric("ai_requests");
   const request = assistantRequestSchema.parse(input);
   if (request.message.length > env.AI_MAX_INPUT_CHARS) throw new AppError(400, "AI_INPUT_TOO_LARGE", `Assistant messages are limited to ${env.AI_MAX_INPUT_CHARS} characters`);
+  // Viewer demo context is server-owned synthetic data. Never expose CRM tools here.
+  if (user?.role === "viewer" && viewerPreviewPaths.has(request.context?.route ?? "/app/overview")) {
+    const preview = viewerPreview();
+    const fallback = `This is synthetic portfolio data, not live dealership information. The sample workspace has ${preview.metrics.leads} leads, ${preview.metrics.funded} funded deals, CAD ${preview.metrics.grossProfit} gross profit and ${preview.metrics.team} team members. Explore leads, sales, appointments, follow-ups, team and scraping examples from the sidebar.`;
+    const sources: AssistantAnswer["sources"] = [{ label: "Synthetic Dealer Flow demonstration dataset", kind: "product" }];
+    const provider = getAiProvider();
+    if (provider) {
+      try {
+        const result = await provider.complete({ messages: [{ role: "system", content: "You are the read-only Dealer Flow portfolio guide. All supplied records are fictional. Answer using only this synthetic dataset and explain its workflow; do not claim live actions or access to real data. No tools or mutations are available. Return the structured answer object. Dataset: " + JSON.stringify(preview) }, { role: "user", content: request.message }], tools: [], structuredOutput: true, ...(requestId ? { requestId } : {}) });
+        if (!result.toolCalls.length && result.text) {
+          const parsed = providerEnvelope(result.text);
+          if (parsed?.answer) return assistantAnswerSchema.parse({ answer: ("Synthetic demo: " + parsed.answer).slice(0, 8000), provider: result.provider, sources, suggestions: ["Explain the lead handoff", "Summarize funded sales"], navigation: [] });
+        }
+      } catch { logger.warn({ event: "viewer_demo_assistant_fallback", requestId }, "Using synthetic demo fallback"); }
+    }
+    return assistantAnswerSchema.parse({ answer: fallback, provider: "deterministic", sources, suggestions: ["Explain the lead handoff", "Summarize funded sales"], navigation: [] });
+  }
   const context = safeContext(request.context);
   const history = request.history.slice(-env.AI_MAX_MESSAGES).map((message) => ({ role: message.role, content: message.content.slice(0, env.AI_MAX_INPUT_CHARS) })) as Array<{ role: "user" | "assistant"; content: string }>;
   const toolContext: AssistantToolContext = {

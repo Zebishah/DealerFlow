@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { isViewerPreviewPath } from "./viewer-preview-routes";
 import {
   appRoutes,
   canAccessRoute,
@@ -71,4 +72,15 @@ describe("route authorization policy", () => {
     expect(resolveLegacyPath("/AdminLayout/users")).toBe("/app/overview");
     expect(resolveLegacyPath("/app/sales")).toBe("/app/sales");
   });
+});
+
+it("allows synthetic viewer pages without granting live operational route permissions", () => {
+  expect(isViewerPreviewPath("/app/leads", "viewer")).toBe(true);
+  expect(isViewerPreviewPath("/app/sales", "viewer")).toBe(true);
+  expect(isViewerPreviewPath("/app/team", "viewer")).toBe(true);
+  expect(isViewerPreviewPath("/app/documents", "viewer")).toBe(false);
+  expect(isViewerPreviewPath("/app/configuration", "viewer")).toBe(false);
+  expect(isViewerPreviewPath("/app/source-control", "viewer")).toBe(false);
+  expect(isViewerPreviewPath("/app/leads", "employee")).toBe(false);
+  expect(canAccessRoute(appRoutes["/app/leads"]!, "viewer", "workspace-1")).toBe(false);
 });

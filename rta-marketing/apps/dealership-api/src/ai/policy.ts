@@ -15,7 +15,7 @@ const scrapingRoles: readonly UserRole[] = ["admin", "operator", "recruiter"];
 
 const roleByTool: Readonly<Record<string, readonly UserRole[]>> = {
   getPlatformHelp: [],
-  getDashboardSummary: authenticatedRoles,
+  getDashboardSummary: ["admin", "operator", "employee", "virtual_assistant", "recruiter"],
   searchLeads: leadRoles,
   getLeadSummary: leadRoles,
   getLeadNextAction: leadRoles,

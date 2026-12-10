@@ -4,7 +4,9 @@ import {
   defaultPath,
   resolveLegacyPath,
 } from "./app/routes";
-import { Suspense } from "react";
+import { Suspense, lazy } from "react";
+import { isViewerPreviewPath } from "./app/viewer-preview-routes";
+const ViewerPreviewPage = lazy(async () => ({ default: (await import("./pages/ViewerPreviewPage")).ViewerPreviewPage }));
 import { DealerFlowPageLoader } from "./components/LoadingButton";
 import { useAuth } from "./auth/AuthContext";
 import { AppShell } from "./components/AppShell";
@@ -50,6 +52,7 @@ export function App() {
   if (!user) return <Redirect to="/login" />;
 
   const normalizedPath = resolveLegacyPath(path);
+  if (isViewerPreviewPath(normalizedPath, user.role)) return <AppShell><Suspense fallback={<DealerFlowPageLoader message="Loading demonstration…" />}><ViewerPreviewPage /></Suspense></AppShell>;
   const route = appRoutes[normalizedPath];
   const fallbackPath = defaultPath(user.workspaceId);
 
