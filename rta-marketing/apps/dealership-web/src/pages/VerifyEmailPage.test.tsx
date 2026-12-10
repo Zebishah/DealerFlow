@@ -35,3 +35,25 @@ it.each(["INVALID_VERIFICATION_TOKEN", "VERIFICATION_TOKEN_EXPIRED"])("offers a 
   expect(await screen.findByRole("link", { name: "Send a new email" })).toHaveAttribute("href", "/resend-verification");
   expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/login");
 });
+
+it("verifies a six-digit code without visiting an email link", async () => {
+  window.history.replaceState({}, "", "/verify-email?email=driver%40example.com");
+  vi.mocked(api).mockResolvedValue({ data: { status: "verified" } });
+  render(<NavigationProvider><VerifyEmailPage /></NavigationProvider>);
+  const input = screen.getByLabelText("Verification code");
+  fireEvent.change(input, { target: { value: "12x3456" } });
+  expect(input).toHaveValue("123456");
+  fireEvent.click(screen.getByRole("button", { name: "Verify email" }));
+  expect(await screen.findByText("Email verified successfully. Sign in to open your workspace.")).toBeVisible();
+  expect(api).toHaveBeenCalledExactlyOnceWith("/auth/verify-email-code", { method: "POST", body: JSON.stringify({ email: "driver@example.com", code: "123456" }) });
+});
+
+it("keeps incorrect code errors visible and lets the user retry", async () => {
+  window.history.replaceState({}, "", "/verify-email?email=driver%40example.com");
+  vi.mocked(api).mockRejectedValueOnce(new Error("This code is incorrect or expired."));
+  render(<NavigationProvider><VerifyEmailPage /></NavigationProvider>);
+  fireEvent.change(screen.getByLabelText("Verification code"), { target: { value: "123456" } });
+  fireEvent.click(screen.getByRole("button", { name: "Verify email" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("This code is incorrect or expired.");
+  expect(screen.getByRole("button", { name: "Verify email" })).toBeEnabled();
+});

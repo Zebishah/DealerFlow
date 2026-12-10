@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { logger } from "../../lib/logger.js";
 import { addressEmail, createEmailService, EmailServiceError, sendEmailSafely } from "./email.service.js";
-import { accessApprovedEmail, accessDecisionEmail, accessRequestAdminEmail, accessRequestReceivedEmail, passwordResetEmail, verificationEmail } from "./templates.js";
+import { accessApprovedEmail, accessDecisionEmail, accessRequestAdminEmail, accessRequestReceivedEmail, passwordResetEmail, verificationEmail, verificationCodeEmail } from "./templates.js";
 import type { EmailUseCase, TransactionalEmail } from "./email.types.js";
 
 const config = { apiKey: "server-only-test-key", from: "verified@example.com", fromName: "RTA Test" };
@@ -95,4 +95,12 @@ void test("the safe wrapper keeps failed email delivery recoverable without maki
   context.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
   const result = await sendEmailSafely(addressEmail(verificationEmail("Ada", "https://example.com/verify", 45), { email: "ada@example.com" }), "verify_email");
   assert.equal(result, false);
+});
+
+void test("verification code emails contain the code and no deployment-dependent link", () => {
+  const template = verificationCodeEmail("Ada", "012345", 10);
+  assert.match(template.textContent, /012345/);
+  assert.match(template.htmlContent, /012345/);
+  assert.match(template.textContent, /10 minutes/);
+  assert.doesNotMatch(template.htmlContent, /verify-email#token|href=/);
 });

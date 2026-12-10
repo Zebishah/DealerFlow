@@ -16,7 +16,7 @@ export function VerificationCodeForm({ email }: { email: string }) {
     if (busy || !/^\d{6}$/.test(code)) return;
     setBusy(true); setError("");
     try {
-      await api("/auth/verify-email-code", { method: "POST", body: JSON.stringify({ email: address.trim(), code }) });
+      await api<{ data: { status: "verified" } }>("/auth/verify-email-code", { method: "POST", body: JSON.stringify({ email: address.trim(), code }) });
       setCode(""); setVerified(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to verify your email. Try again.");

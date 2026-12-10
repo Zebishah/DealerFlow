@@ -325,3 +325,7 @@ openssl rand -base64 48
 ```
 
 Rotate any credentials ever pasted into chat or committed to Git history before deployment. A `.gitignore` entry only prevents future commits; it does not remove old secrets from history.
+
+### Production account email URLs
+
+Public signup and unverified sign-in now use six-digit email verification codes, not deployment URLs. Password recovery and approved access invitations still use one-time links. Set `DEALERSHIP_WEB_URL` to the active production frontend (currently `https://dealer-flow-kappa.vercel.app`) in the API's Render environment; ensure `PUBLIC_APP_URL` is also correct if it serves as the fallback. Keep legitimate frontend origins in the CORS configuration. Redeploy the API and request fresh emails after correcting the URL. Do not reuse exposed or expired tokens.
