@@ -518,3 +518,65 @@ void test(
     }
   },
 );
+
+void test(
+  "viewer evaluation transfer requires authenticated consent and stops access after expiry",
+  { skip: process.env.RUN_DATABASE_TESTS !== "true" },
+  async () => {
+    const personal = crypto.randomUUID();
+    const evaluation = crypto.randomUUID();
+    const viewer = crypto.randomUUID();
+    const admin = crypto.randomUUID();
+    const email = `transfer-${viewer}@example.test`;
+    const adminEmail = `transfer-${admin}@example.test`;
+    const password = "Integration-transfer-password-123";
+    const hash = hashPassword(password);
+    await pool.query("insert into workspaces (id, slug, name, mode) values ($1, $2, 'Personal', 'demo'), ($3, $4, 'Evaluation', 'demo')", [personal, `rta-${personal}`, evaluation, `evaluation-${evaluation}`]);
+    await pool.query("insert into users (id, workspace_id, email, password_hash, role, email_verified_at) values ($1, $2, $3, $4, 'viewer', now()), ($5, $6, $7, $4, 'admin', now())", [viewer, personal, email, hash, admin, evaluation, adminEmail]);
+    await pool.query("insert into audit_events (workspace_id, actor_user_id, action, entity_type, entity_id) values ($1, $2, 'user.signup', 'user', $3)", [personal, viewer, viewer]);
+    try {
+      await withServer(async ({ baseUrl }) => {
+        async function signIn(address: string) {
+          const response = await fetch(`${baseUrl}/api/v1/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email: address, password }) });
+          assert.equal(response.status, 200);
+          const cookie = response.headers.get("set-cookie")?.split(";")[0];
+          assert.ok(cookie);
+          const result = await response.json() as { data: { csrfToken: string } };
+          return { cookie, "x-csrf-token": result.data.csrfToken, "content-type": "application/json" };
+        }
+        const adminHeaders = await signIn(adminEmail);
+        const viewerHeaders = await signIn(email);
+        const body = { fullName: "Sample Viewer", company: "Example Company", jobTitle: "Reviewer", email, reason: "I would like to evaluate the demonstration workspace and its customer operations.", platformScope: ["dealership"], requestedPermissions: ["view"], requestedDuration: "24_hours" };
+        const submit = (headers: Record<string, string>) => fetch(`${baseUrl}/api/v1/access-requests`, { method: "POST", headers, body: JSON.stringify(body) });
+        const publicRequest = await submit({ "content-type": "application/json" });
+        assert.equal(publicRequest.status, 201);
+        const unconsented = await publicRequest.json() as { data: { id: string } };
+        const approve = (id: string) => fetch(`${baseUrl}/api/v1/dealership/admin/access-requests/${id}`, { method: "PATCH", headers: adminHeaders, body: JSON.stringify({ action: "approve", grantedPermissions: ["view"], duration: "24_hours" }) });
+        const denied = await approve(unconsented.data.id);
+        assert.equal(denied.status, 409);
+        await pool.query("delete from access_requests where id = $1", [unconsented.data.id]);
+        const request = await submit(viewerHeaders);
+        assert.equal(request.status, 201);
+        const consented = await request.json() as { data: { id: string } };
+        const approval = await approve(consented.data.id);
+        assert.equal(approval.status, 200);
+        const moved = await pool.query<{ workspace_id: string; role: string }>("select workspace_id, role from users where id = $1", [viewer]);
+        assert.deepEqual(moved.rows[0], { workspace_id: evaluation, role: "recruiter" });
+        assert.equal((await fetch(`${baseUrl}/api/v1/auth/session`, { headers: viewerHeaders })).status, 401);
+        const recruiterHeaders = await signIn(email);
+        assert.equal((await fetch(`${baseUrl}/api/v1/auth/session`, { headers: recruiterHeaders })).status, 200);
+        await pool.query("update access_requests set approved_until = now() - interval '1 minute' where id = $1", [consented.data.id]);
+        assert.equal((await fetch(`${baseUrl}/api/v1/dealership/bootstrap`, { headers: recruiterHeaders })).status, 401);
+        const expired = await fetch(`${baseUrl}/api/v1/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
+        assert.equal(expired.status, 403);
+        assert.equal((await expired.json() as { error: { code: string } }).error.code, "EVALUATION_ACCESS_EXPIRED");
+      });
+    } finally {
+      await pool.query("delete from access_requests where email = $1", [email]);
+      await pool.query("delete from sessions where user_id in ($1, $2)", [viewer, admin]);
+      await pool.query("delete from audit_events where workspace_id in ($1, $2)", [personal, evaluation]);
+      await pool.query("delete from users where id in ($1, $2)", [viewer, admin]);
+      await pool.query("delete from workspaces where id in ($1, $2)", [personal, evaluation]);
+    }
+  },
+);
