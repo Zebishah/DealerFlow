@@ -173,7 +173,7 @@ adminAccessRequestRouter.patch(
     const invitationToken = createOpaqueToken();
     const passwordHash = hashPassword(createOpaqueToken());
     const result = await db.transaction(async (tx) => {
-      const [existing] = await tx.select({ id: users.id, workspaceId: users.workspaceId, role: users.role, emailVerifiedAt: users.emailVerifiedAt, firstName: users.firstName, lastName: users.lastName }).from(users).where(sql`lower(${users.email}) = ${current.email.toLowerCase()}`).limit(1).for("update");
+      const [existing] = await tx.select({ id: users.id, workspaceId: users.workspaceId, role: users.role, isActive: users.isActive, emailVerifiedAt: users.emailVerifiedAt, firstName: users.firstName, lastName: users.lastName }).from(users).where(sql`lower(${users.email}) = ${current.email.toLowerCase()}`).limit(1).for("update");
       let userId = existing?.id;
       const invitationRequired = !existing?.emailVerifiedAt;
       if (existing && !["viewer", "recruiter"].includes(existing.role)) throw new AppError(409, "EMAIL_BELONGS_TO_EXISTING_USER", "This email already belongs to a managed team account");
@@ -181,7 +181,9 @@ adminAccessRequestRouter.patch(
       let transferableWorkspace: string | null = null;
       if (existing?.workspaceId && existing.workspaceId !== workspaceId) {
         const oldId = existing.workspaceId;
-        if (existing.role === "viewer" && existing.emailVerifiedAt) {
+        if (existing.role === "viewer" && existing.isActive && existing.emailVerifiedAt) {
+          const [destination] = await tx.select({ mode: workspaces.mode, isActive: workspaces.isActive }).from(workspaces).where(eq(workspaces.id, workspaceId)).limit(1);
+          if (destination?.mode !== "demo" || !destination.isActive) throw new AppError(403, "DEMO_WORKSPACE_REQUIRED", "Personal evaluation accounts can only transfer into an active demonstration workspace");
           const [oldWorkspace] = await tx.select({ id: workspaces.id, mode: workspaces.mode, slug: workspaces.slug }).from(workspaces).where(eq(workspaces.id, oldId)).limit(1).for("update");
           const members = await tx.select({ id: users.id }).from(users).where(eq(users.workspaceId, oldId)).limit(2);
           const [signup] = await tx.select({ id: auditEvents.id }).from(auditEvents).where(and(eq(auditEvents.workspaceId, oldId), eq(auditEvents.actorUserId, existing.id), eq(auditEvents.action, "user.signup"), eq(auditEvents.entityId, existing.id))).limit(1);

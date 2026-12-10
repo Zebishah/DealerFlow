@@ -212,7 +212,7 @@ dealershipRouter.get(
     const now = new Date();
     const month = now.toISOString().slice(0, 7);
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-    const leadScope = visibleToUser(request.user!, workspaceId);
+    const leadScope = request.user!.role === "viewer" ? sql`false` : visibleToUser(request.user!, workspaceId);
     const salesVisible = ["admin", "employee", "recruiter"].includes(request.user!.role);
     const saleScope = !salesVisible
       ? sql`false`
@@ -244,7 +244,7 @@ dealershipRouter.get(
           : sql`true`,
       )).limit(1),
       db.select({ id: leads.id, firstName: leads.firstName, lastName: leads.lastName, status: leads.status, vehicleInterest: leads.vehicleInterest, createdAt: leads.createdAt })
-        .from(leads).where(request.user!.role === "viewer" ? sql`false` : leadScope).orderBy(desc(leads.createdAt)).limit(5),
+        .from(leads).where(leadScope).orderBy(desc(leads.createdAt)).limit(5),
       db.select({ id: sales.id, externalSaleId: sales.externalSaleId, customerName: sales.customerName, vehicleDescription: sales.vehicleDescription, status: sales.status, salePriceCents: sales.salePriceCents, soldAt: sales.soldAt })
         .from(sales).where(saleScope).orderBy(desc(sales.soldAt)).limit(5),
     ]);

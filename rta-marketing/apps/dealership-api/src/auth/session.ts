@@ -99,6 +99,7 @@ export async function optionalSession(request: Request, _response: Response, nex
       .limit(1);
 
     const session = rows[0];
+    if (session?.role === "recruiter" && await recruiterAccessHasExpired(session.userId)) return next();
     if (session) {
       request.sessionId = session.sessionId;
       request.user = {
@@ -178,11 +179,12 @@ export async function hasRecruiterPermission(userId: string, permission: Recruit
   return rows.some((row) => row.grantedPermissions.includes(permission));
 }
 
-async function recruiterAccessHasExpired(userId: string): Promise<boolean> {
+export async function recruiterAccessHasExpired(userId: string): Promise<boolean> {
   const rows = await db.select({ approvedUntil: accessRequests.approvedUntil })
     .from(accessRequests)
     .where(and(eq(accessRequests.provisionedUserId, userId), eq(accessRequests.status, "approved")));
-  return rows.some((row) => row.approvedUntil !== null && row.approvedUntil <= new Date());
+  const now = new Date();
+  return rows.length > 0 && !rows.some((row) => row.approvedUntil !== null && row.approvedUntil > now);
 }
 
 export function requirePermission(permission: RecruiterPermission) {

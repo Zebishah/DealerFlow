@@ -11,7 +11,7 @@ import { AppError } from "../lib/errors.js";
 import { addressEmail, sendEmailSafely } from "../services/email/email.service.js";
 import { verificationCodeEmail, passwordResetEmail } from "../services/email/templates.js";
 import { hashPassword, verifyPassword } from "./password.js";
-import { createSession, requireCsrf, requireSession, rotateCsrfToken, sessionCookieOptions } from "./session.js";
+import { createSession, recruiterAccessHasExpired, requireCsrf, requireSession, rotateCsrfToken, sessionCookieOptions } from "./session.js";
 import { createRateLimiter } from "../infra/rate-limit.js";
 
 const loginSchema = z.object({
@@ -91,6 +91,7 @@ async function loginUser(user: Awaited<ReturnType<typeof findUser>>, password: s
   if (!user.emailVerifiedAt) {
     throw new AppError(403, "EMAIL_VERIFICATION_REQUIRED", "Your email address has not been verified.");
   }
+  if (user.role === "recruiter" && await recruiterAccessHasExpired(user.id)) throw new AppError(403, "EVALUATION_ACCESS_EXPIRED", "Your evaluation access has expired. Request an extension.");
   const session = await createSession(user.id);
   return { user, session };
 }

@@ -113,6 +113,7 @@ dealershipAdminRouter.post(
         firstName: input.firstName,
         lastName: input.lastName,
         role: input.role,
+        mustChangePassword: true,
         emailVerificationTokenHash: hashVerificationCode(env.SESSION_SECRET, email, code),
         emailVerificationExpiresAt: tokenExpiry(VERIFICATION_CODE_TTL_MINUTES),
         emailVerificationSentAt: new Date(),

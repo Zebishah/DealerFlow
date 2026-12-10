@@ -148,6 +148,7 @@ void test("intelligence and acquisition endpoints reject unauthenticated access"
     const endpoints = [
       "/api/v1/dashboard/summary",
       "/api/v1/dealership/analytics",
+      "/api/v1/dealership/viewer-preview",
       "/api/v1/vehicles",
       "/api/v1/scrape-runs",
       "/api/v1/sources",
@@ -414,6 +415,14 @@ void test(
         assert.equal(leads.status, 403);
         assert.equal((await leads.json() as { error: { code: string } }).error.code, "ROLE_REQUIRED");
 
+        const preview = await fetch(`${baseUrl}/api/v1/dealership/viewer-preview`, { headers: { cookie } });
+        assert.equal(preview.status, 200);
+        const previewBody = await preview.text();
+        assert.match(previewBody, /Synthetic portfolio demonstration/);
+        assert.doesNotMatch(previewBody, /Private customer|Private vehicle/);
+        const bootstrap = await fetch(`${baseUrl}/api/v1/dealership/bootstrap`, { headers: { cookie } });
+        assert.equal(bootstrap.status, 200);
+        assert.deepEqual((await bootstrap.json() as { data: { team: unknown[] } }).data.team, []);
         const summary = await fetch(`${baseUrl}/api/v1/dealership/summary`, { headers: { cookie } });
         assert.equal(summary.status, 200);
         const summaryPayload = await summary.json() as { data: { sales: { total: number; funded: number; revenueCents: number }; target: unknown } };
