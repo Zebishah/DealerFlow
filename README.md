@@ -56,6 +56,8 @@ Playwright business smoke flows, axe accessibility checks, linting, builds,
 database migrations, Docker definitions, and GitHub Actions CI. See the
 [portfolio brief](rta-marketing/docs/PORTFOLIO.md) for the quality boundary.
 
+For a guide to the active applications, reference worker architecture, and technical documentation, see the [documentation index](rta-marketing/docs/README.md).
+
 ## Repository layout
 
 | Path | Purpose |
