@@ -52,7 +52,7 @@ const nav = [
   { to: "/app/commissions", label: "Commissions", icon: CircleDollarSign, roles: ["admin", "employee", "recruiter"] },
   { to: "/app/targets", label: "Targets", icon: Target, roles: ["admin", "employee", "recruiter"] },
   { to: "/app/analytics", label: "Analytics", icon: BarChart3, roles: ["admin", "employee", "recruiter"] },
-  { to: "/app/performance-board", label: "Performance board", icon: Gauge, roles: ["admin", "employee", "virtual_assistant", "recruiter", "viewer"] },
+  { to: "/app/performance-board", label: "Performance board", icon: Gauge, roles: ["admin", "employee", "virtual_assistant", "recruiter"] },
   { to: "/app/documents", label: "Documents", icon: FileText, roles: ["admin", "employee", "recruiter"] },
   { to: "/app/inventory", label: "Vehicle intelligence", icon: Car, roles: ["admin", "operator", "employee", "virtual_assistant", "recruiter", "viewer"] },
   { to: "/app/saved-vehicles", label: "Saved vehicles", icon: Heart, roles: ["admin", "operator", "employee", "virtual_assistant", "recruiter", "viewer"] },
@@ -236,7 +236,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     {mobileOpen && <button type="button" data-dialog-backdrop tabIndex={-1} className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />}
     <aside ref={sideNav} id="workspace-navigation" className={`side-nav ${mobileOpen ? "open" : ""}`} role={isMobile ? "dialog" : undefined} aria-modal={isMobile && mobileOpen ? true : undefined} aria-label="Workspace navigation" aria-hidden={isMobile && !mobileOpen ? true : undefined} tabIndex={-1}>
       <div className="brand-row"><div className="brand-symbol"><Car size={22} /></div><div><strong>Dealer Flow</strong><span>DEALERSHIP INTELLIGENCE</span></div><button onClick={() => setMobileOpen(false)} aria-label="Close navigation"><X /></button></div>
-      <div className="workspace-card"><span>WORKSPACE</span><strong>{workspace?.name ?? (user.workspaceId ? "Loading workspace…" : "Platform operations")}</strong><small><i />{user.workspaceId ? "Workspace operations" : "Acquisition control plane"}</small></div>
+      <div className="workspace-card"><span>WORKSPACE</span><strong>{workspace?.name ?? (user.workspaceId ? (bootstrap.isError ? "Workspace unavailable" : bootstrap.isPending ? "Loading workspace…" : "Your workspace") : "Platform operations")}</strong><small><i />{user.workspaceId ? "Workspace operations" : "Acquisition control plane"}</small></div>
       <nav aria-label="Primary navigation">
         {renderNavGroup("WORKSPACE", workspacePaths)}
         {renderNavGroup("CUSTOMER OPERATIONS", customerOpsPaths)}

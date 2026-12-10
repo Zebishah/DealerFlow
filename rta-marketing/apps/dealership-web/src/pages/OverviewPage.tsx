@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, ArrowRight, CalendarDays, CircleDollarSign, Clock3, Gauge, MessageSquare, Zap, Inbox, ListTodo, Target, UserCheck, UserPlus as UserRoundSearch, Users } from "lucide-react";
+import { AlertCircle, ArrowRight, Car, Heart, ShieldCheck, SlidersHorizontal, CalendarDays, CircleDollarSign, Clock3, Gauge, MessageSquare, Zap, Inbox, ListTodo, Target, UserCheck, UserPlus as UserRoundSearch, Users } from "lucide-react";
 import type { CSSProperties } from "react";
 import { openRtaAssistant } from "@rta/assistant-ui";
 import { useAuth } from "../auth/AuthContext";
@@ -14,6 +14,11 @@ function Metric({ label, value, change, icon: Icon, tone }: { label: string; val
 }
 
 export function OverviewPage() {
+  const { user } = useAuth();
+  return user?.role === "viewer" ? <ViewerOverview /> : <OperationsOverview />;
+}
+
+function OperationsOverview() {
   const { user } = useAuth();
   const summary = useQuery({ queryKey: ["dealership", "summary"], queryFn: () => api<{ data: DealershipSummary }>("/dealership/summary").then((result) => result.data) });
   const bootstrap = useQuery({
@@ -92,6 +97,22 @@ export function OverviewPage() {
       {isAssistant ? <article className="surface"><div className="surface-head"><div><span>LEAD QUALITY</span><h3>Qualification progress</h3></div></div><div className="progress-summary"><div><strong>{data?.leads.qualified ?? 0}</strong><span>of {data?.leads.total ?? 0} opportunities</span></div><div className="progress-bar"><i style={{ width: `${progress}%` }} /></div><dl><div><dt>New intake</dt><dd>{data?.leads.new ?? 0}</dd></div><div><dt>Contacted</dt><dd>{Math.max((data?.leads.total ?? 0) - (data?.leads.new ?? 0) - (data?.leads.qualified ?? 0) - (data?.leads.converted ?? 0), 0)}</dd></div><div><dt>Converted</dt><dd>{data?.leads.converted ?? 0}</dd></div></dl></div></article> : <article className="surface"><div className="surface-head"><div><span>{isRecruiter ? "TEAM PERFORMANCE" : "MONTHLY TARGET"}</span><h3>{isRecruiter ? "Funded deal progress" : "Funded deal progress"}</h3></div></div><div className="progress-summary"><div><strong>{data?.sales.funded ?? 0}</strong><span>of {targetTotal || "—"} deals</span></div><div className="progress-bar"><i style={{ width: `${progress}%` }} /></div><dl><div><dt>Retail goal</dt><dd>{data?.target?.retailTarget ?? "—"}</dd></div><div><dt>Wholesale goal</dt><dd>{data?.target?.wholesaleTarget ?? "—"}</dd></div><div><dt>Gross profit goal</dt><dd>{data?.target ? currency(data.target.grossProfitTargetCents) : "—"}</dd></div></dl></div></article>}
       {!isAssistant && <article className="surface wide"><div className="surface-head"><div><span>RECENT ACTIVITY</span><h3>Latest funded sales</h3></div>{canOpenSales && <Link to="/app/sales">View all sales <ArrowRight size={15} /></Link>}</div><div className="data-list">{!data?.recentSales.length && <div className="empty-state"><strong>No funded sales yet</strong><span>Funded deals will appear here as sales progress.</span></div>}{data?.recentSales.map((sale) => <div className="data-row sales-row" key={sale.id}><span className="sale-mark">{sale.externalSaleId.slice(-2)}</span><div><strong>{sale.customerName}</strong><small>{sale.vehicleDescription}</small></div><span className={`status-chip ${sale.status}`}>{sale.status}</span><b>{currency(sale.salePriceCents)}</b></div>)}</div></article>}
       <article className="surface insight-card"><span>{isRecruiter ? "PEOPLE INSIGHT" : isAssistant ? "LEAD INSIGHT" : "OPERATIONS INSIGHT"}</span><h3>{isRecruiter ? `${activeMembers} active people are ready for the current workload.` : isAssistant ? `${data?.leads.new ?? 0} new leads need a first response.` : `${data?.leads.new ?? 0} new leads need a first response.`}</h3><p>{isRecruiter ? "Review role coverage and active capacity before the next hiring or allocation decision." : isAssistant ? "Fast, accurate intake keeps the sales team focused on qualified opportunities." : "Fast follow-up is visible to the whole team and every status change is recorded for accountability."}</p><Link to={isRecruiter ? "/app/team" : canOpenLeads ? "/app/leads" : "/app/inventory"}>{isRecruiter ? "Review team capacity" : canOpenLeads ? "Review new leads" : "Explore vehicles"} <ArrowRight size={15} /></Link></article>
+    </section>
+  </div>;
+}
+
+export function ViewerOverview() {
+  const { user } = useAuth();
+  return <div className="page-stack">
+    <section className="welcome-band workspace-overview-hero">
+      <img src="/rta-dealership-showroom.webp" alt="" aria-hidden="true" width={2172} height={724} />
+      <div className="workspace-overview-copy"><span><ShieldCheck size={14} /> PERSONAL WORKSPACE · VIEWER</span><h2>Welcome{user?.firstName ? `, ${user.firstName}` : ""}.</h2><p>Your account is ready. Explore vehicle listings, build a personal shortlist and compare vehicles. Dealership operations are available through an authorized team account.</p><div className="workspace-hero-actions"><Link to="/app/inventory">Explore vehicles <ArrowRight size={14} /></Link></div></div>
+    </section>
+    <section className="dashboard-grid" aria-label="Your workspace tools">
+      <article className="surface insight-card"><Car size={24} /><span>VEHICLE INTELLIGENCE</span><h3>Find your next vehicle.</h3><p>Browse available vehicle listings and filter by the details that matter to you.</p><Link to="/app/inventory">Browse inventory <ArrowRight size={15} /></Link></article>
+      <article className="surface insight-card"><Heart size={24} /><span>YOUR SHORTLIST</span><h3>Keep your favorites together.</h3><p>Save vehicles you want to review later in your personal account.</p><Link to="/app/saved-vehicles">Saved vehicles <ArrowRight size={15} /></Link></article>
+      <article className="surface insight-card"><SlidersHorizontal size={24} /><span>COMPARE</span><h3>Compare your options.</h3><p>Review vehicle details side by side.</p><Link to="/app/compare">Compare vehicles <ArrowRight size={15} /></Link></article>
+      <article className="surface insight-card"><ShieldCheck size={24} /><span>ACCOUNT ACCESS</span><h3>Your role: Viewer</h3><p>Team management, customer records and sales operations require an account authorized by a dealership administrator. Your personal account does not grant access to other dealerships.</p><Link to="/app/settings">Account settings <ArrowRight size={15} /></Link></article>
     </section>
   </div>;
 }

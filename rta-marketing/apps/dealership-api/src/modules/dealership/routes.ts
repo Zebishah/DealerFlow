@@ -172,9 +172,16 @@ dealershipRouter.use("/documents", documentRouter);
 
 dealershipRouter.get(
   "/bootstrap",
-  requireRoles("admin", "employee", "virtual_assistant", "recruiter"),
+  requireRoles("admin", "employee", "virtual_assistant", "recruiter", "viewer"),
   asyncHandler(async (request, response) => {
     const workspaceId = requireWorkspace(request);
+    if (request.user!.role === "viewer") {
+      const [workspace] = await db.select({ id: workspaces.id, name: workspaces.name, mode: workspaces.mode })
+        .from(workspaces).where(eq(workspaces.id, workspaceId)).limit(1);
+      if (!workspace) throw new AppError(404, "WORKSPACE_NOT_FOUND", "Workspace was not found");
+      response.json({ data: { workspace, user: request.user, team: [], leadSources: [], financeProviders: [] } });
+      return;
+    }
     const [workspace, team, sourcesData, providers] = await Promise.all([
       db.select({ id: workspaces.id, name: workspaces.name, mode: workspaces.mode })
         .from(workspaces).where(eq(workspaces.id, workspaceId)).limit(1),
@@ -192,6 +199,7 @@ dealershipRouter.get(
 
 dealershipRouter.get(
   "/summary",
+  requireRoles("admin", "employee", "virtual_assistant", "recruiter", "viewer"),
   asyncHandler(async (request, response) => {
     const workspaceId = requireWorkspace(request);
     const now = new Date();
@@ -218,7 +226,7 @@ dealershipRouter.get(
         revenueCents: sql<number>`coalesce(sum(${sales.salePriceCents}) filter (where ${sales.status} = 'funded'), 0)::bigint`.mapWith(Number),
         grossProfitCents: sql<number>`coalesce(sum(${sales.grossProfitCents}) filter (where ${sales.status} = 'funded'), 0)::bigint`.mapWith(Number),
         commissionCents: sql<number>`coalesce(sum(${sales.commissionAmountCents}) filter (where ${sales.status} = 'funded'), 0)::bigint`.mapWith(Number),
-      }).from(sales).where(and(saleScope, sql`${sales.soldAt} >= ${monthStart}`)),
+      }).from(sales).where(and(saleScope, gte(sales.soldAt, monthStart))),
       db.select().from(monthlyTargets).where(and(
         eq(monthlyTargets.workspaceId, workspaceId),
         eq(monthlyTargets.month, month),
@@ -229,7 +237,7 @@ dealershipRouter.get(
           : sql`true`,
       )).limit(1),
       db.select({ id: leads.id, firstName: leads.firstName, lastName: leads.lastName, status: leads.status, vehicleInterest: leads.vehicleInterest, createdAt: leads.createdAt })
-        .from(leads).where(leadScope).orderBy(desc(leads.createdAt)).limit(5),
+        .from(leads).where(request.user!.role === "viewer" ? sql`false` : leadScope).orderBy(desc(leads.createdAt)).limit(5),
       db.select({ id: sales.id, externalSaleId: sales.externalSaleId, customerName: sales.customerName, vehicleDescription: sales.vehicleDescription, status: sales.status, salePriceCents: sales.salePriceCents, soldAt: sales.soldAt })
         .from(sales).where(saleScope).orderBy(desc(sales.soldAt)).limit(5),
     ]);

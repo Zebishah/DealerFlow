@@ -4,7 +4,7 @@ import { useAuth } from "../auth/AuthContext";
 import { api } from "../lib/api";
 import type { DealershipSummary, MyDayData } from "../types/domain";
 import { NavLink } from "../router/Navigation";
-import { ErrorState, PageSkeleton } from "./OverviewPage";
+import { ErrorState, PageSkeleton, ViewerOverview } from "./OverviewPage";
 
 const money = (cents: number) => new Intl.NumberFormat("en-CA", {
   style: "currency",
@@ -13,6 +13,11 @@ const money = (cents: number) => new Intl.NumberFormat("en-CA", {
 }).format(cents / 100);
 
 export function PerformanceBoardPage() {
+  const { user } = useAuth();
+  return user?.role === "viewer" ? <ViewerOverview /> : <OperationsPerformanceBoard />;
+}
+
+function OperationsPerformanceBoard() {
   const { user } = useAuth();
   const summary = useQuery({
     queryKey: ["dealership", "summary"],
