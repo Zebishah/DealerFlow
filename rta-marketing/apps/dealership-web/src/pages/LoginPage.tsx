@@ -39,7 +39,7 @@ export function LoginPage() {
     try {
       await login(email, password);
       navigate(loginReturnPath(), { replace: true });
-      toast.success("Welcome back");
+      toast.success("Signed in successfully. Welcome back!", { id: "auth-sign-in" });
     } catch (error) {
       if (error instanceof ApiError && error.code === "EMAIL_VERIFICATION_REQUIRED") {
         // Email-link verification has a dedicated page; keep the sign-in view uncluttered.
@@ -117,6 +117,7 @@ export function LoginPage() {
                 />
                 <button
                   type="button"
+                  disabled={submitting}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   onClick={() => setShowPassword((value) => !value)}
                 >

@@ -49,7 +49,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
           <AssistantMount />
           {children}
         </AuthProvider>
-        <Toaster position="top-right" toastOptions={{ duration: 4_000 }} />
+        <Toaster position="top-right" toastOptions={{ duration: 4_000, style: { borderRadius: "12px", padding: "12px 16px", maxWidth: "min(420px, calc(100vw - 32px))" } }} />
       </NavigationProvider>
     </QueryClientProvider>
   );
