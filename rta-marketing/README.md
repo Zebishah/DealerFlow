@@ -99,7 +99,7 @@ For a complete local run of all services, use
 - [Environment setup](docs/deployment/environment.md)
 - [Operations](docs/operations/)
 - [Portfolio brief](docs/PORTFOLIO.md)
-- [Portfolio freeze and scope](docs/PORTFOLIO_FREEZE.md)
+- [Portfolio freeze and scope](docs/decisions/production-scope.md)
 - [AI assistant architecture](docs/architecture/ai-assistant.md)
 - [AI live verification plan](docs/operations/ai-live-verification.md)
 - [Azure worker CI/CD](../.github/workflows/worker-ci.yml)
@@ -117,3 +117,5 @@ product-focused; authenticated users receive only the read-only tools permitted
 by their role and workspace. Provider configuration, free-tier setup, and
 server-only key handling are documented in
 [`docs/deployment/environment.md`](docs/deployment/environment.md).
+
+For the maintained architecture and historical records, see the [documentation index](docs/README.md).
