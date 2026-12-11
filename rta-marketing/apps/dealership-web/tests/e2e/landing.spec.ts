@@ -10,6 +10,37 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test("the hero headline keeps its highlighted phrase together at responsive widths", async ({ page }) => {
+  await page.goto("/");
+  const headline = page.locator("#studio-title");
+  await expect(headline).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+
+  for (const width of [320, 390, 600, 601, 768, 850, 1024, 1150, 1151, 1280, 1440, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const layout = await headline.evaluate(element => {
+      const rectsFor = (node: Node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return Array.from(range.getClientRects());
+      };
+      const phrase = element.querySelector("span")!;
+      const phraseRects = rectsFor(phrase);
+      const textRects = [
+        ...Array.from(element.childNodes).filter(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()).flatMap(rectsFor),
+        ...phraseRects,
+      ];
+      const bounds = element.getBoundingClientRect();
+      return {
+        lines: new Set(textRects.map(rect => Math.round(rect.top))).size,
+        highlightLines: phraseRects.length,
+        fits: textRects.every(rect => rect.left >= bounds.left - 1 && rect.right <= bounds.right + 1),
+      };
+    });
+    expect(layout, `viewport width ${width}px`).toEqual({ lines: 3, highlightLines: 1, fits: true });
+  }
+});
+
 test("visitors can explore different product workflows with pointer and keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
