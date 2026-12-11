@@ -57,6 +57,7 @@
   animation: rta-panel-enter .25s ease-out;
   transform-origin: bottom right;
 }
+.rta-assistant--header-launch .rta-assistant-panel { bottom: 0; }
 .rta-assistant-header { display: flex; align-items: center; gap: 11px; flex-shrink: 0; padding: 19px 20px 16px; background: #ffffff02; }
 .rta-assistant-brand-icon { width: 40px; height: 40px; border-radius: 13px; }
 .rta-assistant-brand-icon svg { width: 23px; height: 23px; }

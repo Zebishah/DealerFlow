@@ -7,6 +7,7 @@ import "./brand.css";
 import "./styles.css";
 import "./workflow.css";
 import "./experience.css";
+import "./dashboard.css";
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {

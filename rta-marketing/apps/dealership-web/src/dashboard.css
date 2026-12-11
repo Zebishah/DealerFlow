@@ -1,0 +1,253 @@
+/* Shared spacing and metric layouts for every authenticated workspace. */
+.app-frame {
+  --dashboard-gutter: clamp(18px, 2vw, 32px);
+  --dashboard-gap: 20px;
+  --panel-padding: 20px;
+}
+
+.app-frame .page-content {
+  padding: 24px var(--dashboard-gutter) 40px;
+}
+
+.app-frame .demo-access-banner {
+  margin-inline: auto;
+  width: min(calc(100% - 2 * var(--dashboard-gutter)), calc(1600px - 2 * var(--dashboard-gutter)));
+}
+
+.app-frame .workspace-intelligence-strip {
+  padding-inline: var(--dashboard-gutter);
+}
+
+.app-frame :is(.page-stack, .dashboard-grid, .operations-grid, .board-columns, .configuration-grid) {
+  gap: var(--dashboard-gap);
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1101px) {
+  .app-frame .dashboard-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr); }
+  .app-frame .operations-grid { grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); }
+  .app-frame :is(.board-columns, .configuration-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+.app-frame :is(.page-stack, .dashboard-grid, .operations-grid, .board-columns, .configuration-grid) > * {
+  min-width: 0;
+}
+
+.app-frame :is(.kpi-grid, .analytics-kpis, .board-metrics) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.app-frame .feature-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+/* Text uses the full card width. Icons sit beside the label on the first row. */
+.app-frame :is(.kpi-card, .analytics-kpi, .board-metrics article, .viewer-demo-kpi) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  grid-template-rows: minmax(40px, auto) auto;
+  grid-auto-rows: auto;
+  align-content: start;
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  min-height: 126px;
+  padding: 18px 20px;
+  overflow: visible;
+  text-align: left;
+}
+
+.app-frame :is(.kpi-card, .analytics-kpi) > div:last-child {
+  display: contents;
+}
+
+.app-frame :is(.kpi-icon, .analytics-kpi-icon, .board-metrics article > svg, .viewer-demo-kpi > svg) {
+  grid-column: 2;
+  grid-row: 1;
+  justify-self: end;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 11px;
+}
+
+.app-frame :is(.board-metrics article > svg, .viewer-demo-kpi > svg) {
+  padding: 10px;
+  color: var(--rta-action-text);
+  background: var(--rta-coral-wash);
+}
+
+.app-frame :is(.kpi-card > div:last-child > span, .analytics-kpi-label, .board-metrics article > span, .viewer-demo-kpi > span) {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--rta-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+  text-transform: none;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.app-frame :is(.kpi-card strong, .analytics-kpi strong, .board-metrics strong, .viewer-demo-kpi strong, .feature-metrics strong) {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  min-width: 0;
+  margin: 0;
+  color: var(--rta-text);
+  font-size: clamp(24px, 2.15vw, 30px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  letter-spacing: -.035em;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.app-frame :is(.kpi-card small, .analytics-kpi small, .board-metrics small, .viewer-demo-kpi small) {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  margin: 0;
+  color: var(--rta-muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+
+.app-frame .feature-metrics article {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  padding: var(--panel-padding);
+}
+
+.app-frame .feature-metrics article > span {
+  color: var(--rta-muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Panels and rows use the same content inset for headings and records. */
+.app-frame .surface-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+.app-frame .surface-head > div:first-child { min-width: 0; }
+
+.app-frame .surface-head h3 {
+  line-height: 1.35;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.app-frame .surface-head > div > span {
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: .08em;
+}
+
+.app-frame .surface-head a { font-size: 12px; }
+.app-frame .data-surface { padding: 0; }
+.app-frame .data-surface > .surface-head { padding: var(--panel-padding); }
+.app-frame .data-surface > .data-list { padding-inline: var(--panel-padding); }
+
+.app-frame .data-row {
+  grid-template-columns: 36px minmax(0, 1fr) auto minmax(100px, auto);
+  gap: 14px;
+  align-items: center;
+  min-height: 72px;
+  padding: 14px 0;
+}
+
+.app-frame .data-row > div { min-width: 0; }
+.app-frame .data-row > .status-dot { justify-self: center; }
+.app-frame .data-row > .avatar { align-self: center; }
+.app-frame .data-row strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.app-frame .data-row small { font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.app-frame .data-row time { font-size: 11px; min-width: 0; }
+.app-frame .status-chip { font-size: 10px; line-height: 1.3; max-width: 100%; }
+.app-frame .data-row .status-chip { justify-self: start; }
+.app-frame :is(.priority-time, .appointment-time, .follow-up-time) { min-width: 0; gap: 8px; }
+.app-frame :is(.priority-time, .appointment-time, .follow-up-time) time { white-space: normal; }
+.app-frame .data-row .row-details-button { font-size: 11px; }
+.app-frame :is(.appointment-actions, .follow-up-actions) { flex-wrap: wrap; width: auto; }
+.app-frame .data-row .row-actions { max-width: 100%; }
+
+/* Tables retain their own horizontal scroll area instead of widening the page. */
+.app-frame :is(.responsive-table, .viewer-demo-scroll) {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
+.app-frame .responsive-table th { font-size: 10px; line-height: 1.5; }
+.app-frame .responsive-table td { font-size: 12px; line-height: 1.5; }
+.app-frame .responsive-table td > small { color: var(--rta-muted); }
+
+.app-frame .inline-metrics {
+  min-width: 0;
+  min-height: 0;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: var(--panel-padding);
+  overflow: visible;
+  border-radius: 16px;
+  background: var(--rta-surface);
+}
+
+.app-frame .inline-metrics > div:not(.toolbar-actions) {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding-right: 16px;
+  margin-right: 0;
+  overflow-wrap: anywhere;
+}
+
+.app-frame .inline-metrics span { color: var(--rta-muted); font-size: 11px; }
+.app-frame .inline-metrics strong { color: var(--rta-text); font-size: 24px; line-height: 1.2; }
+.app-frame .inline-metrics .toolbar-actions { position: static; flex-wrap: wrap; background: transparent; }
+
+@media (max-width: 1220px) {
+  .app-frame :is(.kpi-grid, .analytics-kpis, .board-metrics) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 800px) {
+  .app-frame { --dashboard-gap: 16px; --panel-padding: 16px; }
+  .app-frame .page-content { padding-top: 18px; }
+  .app-frame .inline-metrics > div:not(.toolbar-actions) { border: 0; padding: 0; }
+  .app-frame .inline-metrics .toolbar-actions { width: 100%; margin-left: 0; }
+}
+
+@media (max-width: 560px) {
+  .app-frame { --dashboard-gutter: 14px; }
+  .app-frame :is(.kpi-grid, .analytics-kpis, .board-metrics, .feature-metrics) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .app-frame .data-row { grid-template-columns: 36px minmax(0, 1fr); gap: 8px 12px; }
+  .app-frame .data-row > :is(.status-chip, time, b, .priority-time, .appointment-time, .follow-up-time) {
+    grid-column: 2;
+    justify-self: start;
+    text-align: left;
+  }
+  .app-frame .data-row > time, .app-frame .sales-row > b, .app-frame .data-row div > time { display: block; }
+  .app-frame :is(.priority-time, .appointment-time, .follow-up-time) { justify-items: start; white-space: normal; }
+}

@@ -69,11 +69,13 @@ test("logout asks for confirmation, supports cancellation, and keeps keyboard fo
 test("confirmed logout blocks duplicates, clears assistant state, and protects the workspace after reload", async ({ page }) => {
   const fixture = await mockAccount(page);
   await page.goto("/app/settings");
-  await page.getByRole("button", { name: "Open Dealer Flow Assistant" }).click();
+  const assistantTrigger = page.getByRole("button", { name: "Ask Dealer Flow AI" });
+  await assistantTrigger.click();
   await page.getByLabel("Ask the Dealer Flow assistant").fill("My private workspace question");
   await page.getByRole("button", { name: "Send question" }).click();
   await expect(page.getByText("Private workspace conversation")).toBeVisible();
   await page.getByRole("button", { name: "Close assistant", exact: true }).click();
+  await expect(assistantTrigger).toBeFocused();
   fixture.holdLogout = true;
   const dialog = await openLogout(page);
   await dialog.getByRole("button", { name: "Sign out", exact: true }).click();

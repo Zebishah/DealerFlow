@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { viewerPreview } from "../../../dealership-api/src/modules/dealership/viewer-preview";
 
 const user = {
   id: "demo-recruiter",
@@ -51,6 +52,13 @@ async function mockRecruiterApi(page: Page, role = "recruiter") {
     if (path.endsWith("/auth/session")) return route.fulfill({ json: { data: { user: currentUser, csrfToken: "test-csrf" } } });
     if (path.endsWith("/dealership/bootstrap")) return route.fulfill({ json: { data: { workspace: { id: "demo-workspace", name: "RTA Demo Workspace", mode: "demo" }, user: currentUser, team: [currentUser], leadSources: [], financeProviders: [] } } });
     if (path.endsWith("/dealership/summary")) return route.fulfill({ json: { data: summary } });
+    if (path.endsWith("/dealership/viewer-preview")) return route.fulfill({ json: { data: viewerPreview() } });
+    if (path.endsWith("/customer-operations/my-day")) return route.fulfill({ json: { data: { counts: { newLeads: 1, dueToday: 0, overdue: 1, appointmentsToday: 0, confirmations: 0, escalations: 0 }, priority: [] } } });
+    if (path.endsWith("/customer-operations/performance")) return route.fulfill({ json: { data: { leadsContacted: 2, followUpsCompleted: 4, appointmentsBooked: 3, appointmentsCompleted: 1, overdueFollowUps: 0 } } });
+    if (path.endsWith("/customer-operations/admin-overview")) return route.fulfill({ json: { data: { totals: { activeTeamMembers: 2, newLeads: 1, overdueFollowUps: 1, openThreads: 1 }, workloads: [] } } });
+    if (path.endsWith("/customer-operations/appointments")) return route.fulfill({ json: { data: [{ id: "appointment-1", leadName: "Sofia Garcia", assignedName: "Daniel Brooks", scheduledAt: "2026-09-21T10:00:00.000Z", type: "test_drive", status: "scheduled", version: 1 }] } });
+    if (path.endsWith("/customer-operations/follow-ups")) return route.fulfill({ json: { data: [{ id: "follow-up-1", leadName: "Olivia Singh", type: "sms", note: "Confirm the next visit", dueAt: "2026-09-20T10:00:00.000Z", priority: "high", status: "pending", version: 1 }] } });
+    if (path.endsWith("/dealership/documents")) return route.fulfill({ json: { data: [{ id: "document-1", userId: "employee-1", kind: "insurance", status: "pending", fileName: "insurance-policy.pdf", sizeBytes: 1000, expiresAt: null, createdAt: "2026-11-01", firstName: "Daniel", lastName: "Brooks", email: "daniel@example.com" }] } });
     if (path.endsWith("/dealership/analytics")) return route.fulfill({ json: { data: analytics } });
     if (path.endsWith("/saved-vehicles/scraped")) return route.fulfill({ json: { data: [] } });
     if (path.endsWith("/scraping-results/status")) return route.fulfill({ json: { data: { activeJob: null, defaultLimit: 5, maxLimit: 10, serviceStatus: "available" } } });
@@ -149,6 +157,49 @@ test("recruiter can move from dashboard to analytics and live inventory", async 
   await expect(page.getByText("2024 Ferrari Roma")).toBeVisible();
 });
 
+test("reviewer preview metric cards and list rows stay aligned at desktop and mobile widths", async ({ page }) => {
+  await mockRecruiterApi(page);
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const path of ["overview", "my-day", "my-performance", "va-operations", "analytics", "performance-board"]) {
+      await page.goto(`/app/${path}`);
+      const cards = page.locator(".kpi-card, .analytics-kpi, .board-metrics article");
+      await expect(cards).toHaveCount(4);
+      for (const card of await cards.all()) {
+        const bounds = await card.evaluate((element) => {
+          const value = element.querySelector("strong")!;
+          const label = element.querySelector(".analytics-kpi-label, div:last-child > span, :scope > span:not(.analytics-kpi-icon)")!;
+          const icon = element.querySelector(".kpi-icon, .analytics-kpi-icon, :scope > svg")!;
+          const cardRect = element.getBoundingClientRect();
+          const valueRect = value.getBoundingClientRect();
+          return {
+            fits: valueRect.left >= cardRect.left && valueRect.right <= cardRect.right,
+            separated: Math.max(label.getBoundingClientRect().bottom, icon.getBoundingClientRect().bottom) <= valueRect.top + 1,
+          };
+        });
+        expect(bounds).toEqual({ fits: true, separated: true });
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    }
+    for (const path of ["appointments", "follow-ups"]) {
+      await page.goto(`/app/${path}`);
+      const row = page.locator(".data-surface .data-row");
+      await expect(row).toHaveCount(1);
+      expect(await row.evaluate((element) => {
+        const panel = element.closest(".data-surface")!.getBoundingClientRect();
+        const bounds = element.getBoundingClientRect();
+        return Math.min(bounds.left - panel.left, panel.right - bounds.right);
+      })).toBeGreaterThanOrEqual(12);
+      await expect(row.getByRole("button", { name: "View details" })).toBeVisible();
+      await expect(row.locator("time")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+    }
+    await page.goto("/app/documents");
+    await expect(page.getByText("insurance-policy.pdf", { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
+  }
+});
+
 test("inventory search and comparison stay within the authenticated workflow", async ({ page }) => {
   await mockRecruiterApi(page);
   await page.goto("/app/inventory");
@@ -166,7 +217,7 @@ test("viewer is redirected away from the admin-only source controls", async ({ p
   await mockRecruiterApi(page, "viewer");
   await page.goto("/app/source-control");
   await expect(page).toHaveURL(/\/app\/overview$/);
-  await expect(page.getByRole("heading", { name: /Your dealership pipeline at a glance|A clear view of team readiness/ })).toBeVisible();
+  await expect(page.getByText("Read-only portfolio demonstration")).toBeVisible();
 });
 
 test("employee sees today operations and can accept a VA handoff", async ({ page }) => {
@@ -244,7 +295,7 @@ test("virtual assistant completes a follow-up and books the next customer appoin
   await expect(page.getByRole("heading", { name: "My day, clearly prioritized." })).toBeVisible();
   await expect(page.getByText("Confirm test-drive timing")).toBeVisible();
   await page.getByRole("link", { name: "Open follow-ups" }).click();
-  await expect(page.getByText("1 follow-ups")).toBeVisible();
+  await expect(page.getByText("1 follow-up")).toBeVisible();
   await page.getByRole("button", { name: "Complete" }).click();
   await expect(page.getByText("completed")).toBeVisible();
   await page.getByRole("link", { name: "Appointments" }).click();
@@ -253,7 +304,7 @@ test("virtual assistant completes a follow-up and books the next customer appoin
   await page.getByLabel("Type").selectOption("test_drive");
   await page.getByLabel("Notes").fill("Bring vehicle history");
   await page.getByRole("button", { name: "Save appointment" }).click();
-  await expect(page.getByText("1 appointments")).toBeVisible();
+  await expect(page.getByText("1 appointment")).toBeVisible();
   await expect(page.getByText("test drive · Priya Shah")).toBeVisible();
 });
 

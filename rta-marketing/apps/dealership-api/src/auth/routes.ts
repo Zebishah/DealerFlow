@@ -302,7 +302,7 @@ authRouter.post(
   "/demo-login",
   asyncHandler(async (request, response) => {
     if (!env.DEMO_MODE || !env.DEMO_RECRUITER_PASSWORD) {
-      throw new AppError(503, "DEMO_LOGIN_UNAVAILABLE", "Recruiter demo access is not configured");
+      throw new AppError(503, "DEMO_LOGIN_UNAVAILABLE", "Reviewer preview access is not configured");
     }
     const { role } = demoRoleSchema.parse(request.body ?? {});
     const email = role === "recruiter"
@@ -312,7 +312,7 @@ authRouter.post(
         : "assistant@rta.demo";
     const user = await findUser(email);
     if (!user || user.role !== role) {
-      throw new AppError(503, "DEMO_LOGIN_UNAVAILABLE", "Recruiter demo account is not configured");
+      throw new AppError(503, "DEMO_LOGIN_UNAVAILABLE", "Reviewer preview account is not configured");
     }
     const result = await loginUser(user, env.DEMO_RECRUITER_PASSWORD);
     authResponse(response, result.user, result.session);

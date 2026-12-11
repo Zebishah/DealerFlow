@@ -25,6 +25,7 @@ export interface RtaAssistantProps {
   request(input: AssistantRequest): Promise<AssistantAnswer>;
   navigate?(path: string): void;
   productLabel?: string;
+  showLauncher?: boolean;
 }
 
 const maxHistory = 8;
@@ -67,7 +68,7 @@ function entityType(path: string): AssistantRequest["context"]["entityType"] {
 function initialSuggestions(authenticated: boolean): string[] {
   return authenticated
     ? ["Summarize my dashboard", "Find vehicles in inventory", "How does lead visibility work?"]
-    : ["What does Dealer Flow do?", "How does the recruiter demo work?", "How is the platform secured?"];
+    : ["What does Dealer Flow do?", "How does the reviewer preview work?", "How is the platform secured?"];
 }
 
 type AssistantIconName = "sparkles" | "arrow" | "close" | "reset" | "shield" | "grid" | "play" | "chart" | "search" | "book";
@@ -88,7 +89,7 @@ function AssistantIcon({ name, className = "" }: { name: AssistantIconName; clas
   return <svg className={className} width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
-export function RtaAssistant({ authenticated, path, request, navigate, productLabel = "Dealer Flow Assistant" }: RtaAssistantProps) {
+export function RtaAssistant({ authenticated, path, request, navigate, productLabel = "Dealer Flow Assistant", showLauncher = true }: RtaAssistantProps) {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<AssistantHistoryMessage[]>([]);
@@ -100,6 +101,7 @@ export function RtaAssistant({ authenticated, path, request, navigate, productLa
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const launcherRef = useRef<HTMLButtonElement>(null);
+  const openingControl = useRef<HTMLElement | null>(null);
   const empty = !messages.length && !answer;
   const starterIcons: AssistantIconName[] = authenticated ? ["chart", "search", "shield"] : ["grid", "play", "shield"];
   const starterLabels = authenticated ? ["Workspace overview", "Vehicle intelligence", "Access & permissions"] : ["Explore the platform", "See it in action", "Security & architecture"];
@@ -107,6 +109,7 @@ export function RtaAssistant({ authenticated, path, request, navigate, productLa
   useEffect(() => {
     const handleOpen = (event: Event) => {
       const prompt = (event as CustomEvent<{ prompt?: string }>).detail?.prompt;
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) openingControl.current = document.activeElement;
       setOpen(true);
       if (prompt) setInput(prompt);
       inputRef.current?.focus();
@@ -132,7 +135,10 @@ export function RtaAssistant({ authenticated, path, request, navigate, productLa
 
   function close(): void {
     setOpen(false);
-    launcherRef.current?.focus();
+    const trigger = openingControl.current;
+    if (trigger?.isConnected) trigger.focus();
+    else launcherRef.current?.focus();
+    openingControl.current = null;
   }
 
   async function submit(message: string): Promise<void> {
@@ -168,7 +174,7 @@ export function RtaAssistant({ authenticated, path, request, navigate, productLa
   }
 
   return (
-    <div className={`rta-assistant ${open ? "is-open" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); close(); } }}>
+    <div className={`rta-assistant ${showLauncher ? "" : "rta-assistant--header-launch"} ${open ? "is-open" : ""}`} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); close(); } }}>
       {open && (
         <section id={panelId} className="rta-assistant-panel" role="region" aria-label={productLabel}>
           <header className="rta-assistant-header">
@@ -238,9 +244,9 @@ export function RtaAssistant({ authenticated, path, request, navigate, productLa
           </div>
         </section>
       )}
-      <button ref={launcherRef} className="rta-assistant-launcher" type="button" onClick={() => open ? close() : setOpen(true)} aria-expanded={open} aria-controls={open ? panelId : undefined} aria-label={open ? "Close Dealer Flow Assistant" : "Open Dealer Flow Assistant"}>
+      {showLauncher && <button ref={launcherRef} className="rta-assistant-launcher" type="button" onClick={() => open ? close() : setOpen(true)} aria-expanded={open} aria-controls={open ? panelId : undefined} aria-label={open ? "Close Dealer Flow Assistant" : "Open Dealer Flow Assistant"}>
         <span className="rta-assistant-launcher-icon"><AssistantIcon name={open ? "close" : "sparkles"} /></span><b>{open ? "Close assistant" : "Ask Dealer Flow"}</b>{!open && <span className="rta-assistant-launcher-badge">AI</span>}
-      </button>
+      </button>}
     </div>
   );
 }

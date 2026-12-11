@@ -60,7 +60,7 @@ function sourceForContext(context: AssistantContext | undefined): AssistantAnswe
 
 function navigationForMessage(message: string, authenticated: boolean): AssistantAnswer["navigation"] {
   const value = message.toLowerCase();
-  if (/(recruiter|demo)/.test(value) && !authenticated) return [{ label: "Open recruiter demo", path: "/login" }];
+  if (/(recruiter|reviewer|demo)/.test(value) && !authenticated) return [{ label: "Open reviewer preview", path: "/login" }];
   if (/(inventory|vehicle|car)/.test(value) && authenticated) return [{ label: "Open vehicle intelligence", path: "/app/inventory" }];
   if (/(lead|prospect)/.test(value) && authenticated) return [{ label: "Open lead pipeline", path: "/app/leads" }];
   if (/(sales|commission|target|performance)/.test(value) && authenticated) return [{ label: "Open performance analytics", path: "/app/analytics" }];
@@ -118,7 +118,7 @@ function formatFallback(name: string, data: unknown, message: string, context: A
   if (name === "getPlatformHelp") {
     const entries = (data as { entries?: Array<{ title: string; content: string }> }).entries ?? [];
     return assistantAnswerSchema.parse({
-      answer: entries.length ? entries.map((entry) => `${entry.title}: ${entry.content}`).join("\n\n") : "I can explain Dealer Flow’s product, architecture, security, scraping workflow, and recruiter demo. Ask about one of those topics.",
+      answer: entries.length ? entries.map((entry) => `${entry.title}: ${entry.content}`).join("\n\n") : "I can explain Dealer Flow’s product, architecture, security, scraping workflow, and reviewer preview. Ask about one of those topics.",
       sources: [{ label: "Verified Dealer Flow product knowledge", kind: "product" }, ...sourceForContext(context)],
       suggestions: authenticated ? ["Summarize my dashboard", "Find vehicles in inventory"] : ["What does this platform do?", "How does scraping work?"],
       navigation: navigationForMessage(message, authenticated),

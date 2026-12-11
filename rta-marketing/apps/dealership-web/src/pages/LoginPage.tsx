@@ -93,7 +93,7 @@ export function LoginPage() {
   }
 
   function roleLabel(role: UserRole): string {
-    return role === "virtual_assistant" ? "Virtual assistant" : role === "employee" ? "Employee" : "Recruiter";
+    return role === "virtual_assistant" ? "Virtual assistant" : role === "employee" ? "Employee" : "Reviewer";
   }
 
   return (
@@ -163,13 +163,13 @@ export function LoginPage() {
               <span>
                 <strong>Take Dealer Flow for a test drive</strong>
                 <small>
-                  Recruiters and evaluators: explore the product with safe, seeded demo data.
+                  Reviewers and evaluators: explore the product with safe, seeded demo data.
                 </small>
               </span>
             </div>
             <div className="role-preview-actions">
               <button type="button" onClick={() => void enterDemo()} disabled={submitting}>
-                Recruiter preview <ArrowRight size={14} />
+                Reviewer preview <ArrowRight size={14} />
               </button>
               <button type="button" onClick={() => void enterRoleDemo("employee")} disabled={submitting}>
                 Employee preview <ArrowRight size={14} />
