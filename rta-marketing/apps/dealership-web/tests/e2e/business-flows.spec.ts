@@ -56,6 +56,7 @@ async function mockRecruiterApi(page: Page, role = "recruiter") {
     if (path.endsWith("/customer-operations/admin-overview")) return route.fulfill({ json: { data: { totals: { activeTeamMembers: 2, newLeads: 1, overdueFollowUps: 1, openThreads: 1 }, workloads: [] } } });
     if (path.endsWith("/customer-operations/appointments")) return route.fulfill({ json: { data: [{ id: "appointment-1", leadName: "Sofia Garcia", assignedName: "Daniel Brooks", scheduledAt: "2026-09-21T10:00:00.000Z", type: "test_drive", status: "scheduled", version: 1 }] } });
     if (path.endsWith("/customer-operations/follow-ups")) return route.fulfill({ json: { data: [{ id: "follow-up-1", leadName: "Olivia Singh", type: "sms", note: "Confirm the next visit", dueAt: "2026-09-20T10:00:00.000Z", priority: "high", status: "pending", version: 1 }] } });
+    if (path.endsWith("/dealership/documents")) return route.fulfill({ json: { data: [{ id: "document-1", userId: "employee-1", kind: "insurance", status: "pending", fileName: "insurance-policy.pdf", sizeBytes: 1000, expiresAt: null, createdAt: "2026-11-01", firstName: "Daniel", lastName: "Brooks", email: "daniel@example.com" }] } });
     if (path.endsWith("/dealership/analytics")) return route.fulfill({ json: { data: analytics } });
     if (path.endsWith("/saved-vehicles/scraped")) return route.fulfill({ json: { data: [] } });
     if (path.endsWith("/scraping-results/status")) return route.fulfill({ json: { data: { activeJob: null, defaultLimit: 5, maxLimit: 10, serviceStatus: "available" } } });
@@ -191,6 +192,9 @@ test("reviewer preview metric cards and list rows stay aligned at desktop and mo
       await expect(row.locator("time")).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
     }
+    await page.goto("/app/documents");
+    await expect(page.getByText("insurance-policy.pdf", { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1);
   }
 });
 
@@ -289,7 +293,7 @@ test("virtual assistant completes a follow-up and books the next customer appoin
   await expect(page.getByRole("heading", { name: "My day, clearly prioritized." })).toBeVisible();
   await expect(page.getByText("Confirm test-drive timing")).toBeVisible();
   await page.getByRole("link", { name: "Open follow-ups" }).click();
-  await expect(page.getByText("1 follow-ups")).toBeVisible();
+  await expect(page.getByText("1 follow-up")).toBeVisible();
   await page.getByRole("button", { name: "Complete" }).click();
   await expect(page.getByText("completed")).toBeVisible();
   await page.getByRole("link", { name: "Appointments" }).click();
@@ -298,7 +302,7 @@ test("virtual assistant completes a follow-up and books the next customer appoin
   await page.getByLabel("Type").selectOption("test_drive");
   await page.getByLabel("Notes").fill("Bring vehicle history");
   await page.getByRole("button", { name: "Save appointment" }).click();
-  await expect(page.getByText("1 appointments")).toBeVisible();
+  await expect(page.getByText("1 appointment")).toBeVisible();
   await expect(page.getByText("test drive · Priya Shah")).toBeVisible();
 });
 

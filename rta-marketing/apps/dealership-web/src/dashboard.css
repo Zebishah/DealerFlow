@@ -195,7 +195,12 @@
 .app-frame .data-row .row-actions { max-width: 100%; }
 
 /* Tables retain their own horizontal scroll area instead of widening the page. */
-.app-frame :is(.responsive-table, .viewer-demo-scroll) { max-width: 100%; min-width: 0; overflow-x: auto; }
+.app-frame :is(.responsive-table, .viewer-demo-scroll) {
+  position: relative;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+}
 .app-frame .responsive-table th { font-size: 10px; line-height: 1.5; }
 .app-frame .responsive-table td { font-size: 12px; line-height: 1.5; }
 .app-frame .responsive-table td > small { color: var(--rta-muted); }
