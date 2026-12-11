@@ -200,7 +200,7 @@ adminAccessRequestRouter.patch(
       } else {
         const { firstName, lastName } = splitFullName(current.fullName);
         const [created] = await tx.insert(users).values({ workspaceId, email: current.email.toLowerCase(), passwordHash, firstName, lastName, role: "recruiter", accessInviteTokenHash: hashOpaqueToken(invitationToken), accessInviteExpiresAt: approvedUntil }).returning({ id: users.id });
-        if (!created) throw new Error("Failed to create approved recruiter account");
+        if (!created) throw new Error("Failed to create approved reviewer account");
         userId = created.id;
       }
       const [updated] = await tx.update(accessRequests).set({ status: "approved", grantedPermissions, approvedUntil, provisionedUserId: userId, reviewedAt: new Date(), reviewedByUserId: request.user!.id, notes: input.notes ?? null, updatedAt: new Date() }).where(and(eq(accessRequests.id, id), eq(accessRequests.status, "pending"))).returning();
@@ -231,7 +231,7 @@ adminAccessRequestRouter.post(
     if (!current || current.status !== "approved" || !current.provisionedUserId) throw new AppError(409, "ACCESS_REQUEST_NOT_APPROVED", "Only approved access can receive a notification");
     await assertProvisionedUserInWorkspace(workspaceId, current.provisionedUserId);
     const [user] = await db.select({ email: users.email, firstName: users.firstName, lastName: users.lastName, emailVerifiedAt: users.emailVerifiedAt }).from(users).where(and(eq(users.id, current.provisionedUserId), eq(users.workspaceId, workspaceId))).limit(1);
-    if (!user) throw new AppError(404, "USER_NOT_FOUND", "The approved recruiter account was not found");
+    if (!user) throw new AppError(404, "USER_NOT_FOUND", "The approved reviewer account was not found");
     const invitationToken = user.emailVerifiedAt ? null : createOpaqueToken();
     if (invitationToken) await db.update(users).set({ accessInviteTokenHash: hashOpaqueToken(invitationToken), accessInviteExpiresAt: current.approvedUntil ?? hoursFromNow(ACCESS_INVITE_TOKEN_TTL_HOURS), updatedAt: new Date() }).where(and(eq(users.id, current.provisionedUserId), eq(users.workspaceId, workspaceId)));
     const notified = await sendEmailSafely(addressEmail(accessApprovedEmail({

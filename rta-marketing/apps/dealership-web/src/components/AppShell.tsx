@@ -1,3 +1,4 @@
+import { displayRole } from "../lib/display-role";
 import {
   Activity,
   Zap,
@@ -88,7 +89,7 @@ const pageTitles: Record<string, [string, string]> = {
   acquisition: ["Scraping workspace", "Collect and inspect persisted vehicle listings"],
   "scraping-results": ["Scraping workspace", "Collect and inspect persisted vehicle listings"],
   "source-control": ["Source controls", "Operational kill switches for acquisition adapters"],
-  "access-requests": ["Access requests", "Review scoped recruiter evaluation access"],
+  "access-requests": ["Access requests", "Review scoped reviewer evaluation access"],
 };
 
 function initials(firstName: string | null, lastName: string | null, email: string): string {
@@ -264,13 +265,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             </section>}
           </div>
           <div ref={profileWrap} className="profile-wrap">
-            <button ref={profileTrigger} type="button" className="profile-control" aria-label="Account menu" aria-expanded={profileOpen} aria-controls="workspace-account-menu" onClick={() => { setProfileOpen((value) => !value); setNotificationsOpen(false); }}><b>{initials(user.firstName, user.lastName, user.email)}</b><span><strong>{[user.firstName, user.lastName].filter(Boolean).join(" ") || user.email}</strong><small>{user.role.replace("_", " ")}</small></span><ChevronDown size={15} /></button>
+            <button ref={profileTrigger} type="button" className="profile-control" aria-label="Account menu" aria-expanded={profileOpen} aria-controls="workspace-account-menu" onClick={() => { setProfileOpen((value) => !value); setNotificationsOpen(false); }}><b>{initials(user.firstName, user.lastName, user.email)}</b><span><strong>{[user.firstName, user.lastName].filter(Boolean).join(" ") || user.email}</strong><small>{displayRole(user.role)}</small></span><ChevronDown size={15} /></button>
             {profileOpen && <div id="workspace-account-menu" className="profile-menu"><button onClick={() => { setProfileOpen(false); navigate("/app/settings"); }}><Settings2 size={16} />Account settings</button><button type="button" onClick={requestSignOut}><LogOut size={16} />Sign out</button></div>}
           </div>
         </div>
       </header>
       <div className="workspace-intelligence-strip"><span><Zap size={13} /> INTELLIGENCE, IN CONTEXT</span><p>More clarity. Right where you work.</p><button type="button" onClick={() => openRtaAssistant(askPrompt)}>Ask about this page <ArrowUpRight size={13} /></button></div>
-      {user.isDemoRecruiter && <div className="demo-access-banner"><ShieldAlert size={16} /><div><strong>Recruiter Demo Mode</strong><span>You can explore all product areas. Sensitive and destructive actions require approved access.</span></div><button type="button" onClick={() => navigate("/request-access")}>Request full access</button></div>}
+      {user.isDemoRecruiter && <div className="demo-access-banner"><ShieldAlert size={16} /><div><strong>Reviewer preview</strong><span>You can explore all product areas. Sensitive and destructive actions require approved access.</span></div><button type="button" onClick={() => navigate("/request-access")}>Request full access</button></div>}
       <div id="workspace-content" className="page-content" tabIndex={-1}>{children}</div>
     </main>
     <PasswordChangeModal suspended={logoutOpen} onSignOut={requestSignOut} />

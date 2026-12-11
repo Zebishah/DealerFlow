@@ -1,3 +1,4 @@
+import { displayRole } from "../lib/display-role";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus, Search, ShieldCheck, Users } from "lucide-react";
 import { useState, type FormEvent } from "react";
@@ -157,7 +158,7 @@ export function TeamPage() {
 
       <section className="surface team-directory-controls">
         <div><span>TEAM DIRECTORY</span><h3>Find the right person quickly</h3></div>
-        <div className="team-filter-row"><label className="team-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email" /></label><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">All roles</option><option value="admin">Administrators</option><option value="employee">Salespeople</option><option value="virtual_assistant">Virtual assistants</option><option value="recruiter">Recruiters</option><option value="viewer">Viewers</option></select></div>
+        <div className="team-filter-row"><label className="team-search"><Search size={16} /><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or email" /></label><select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value as typeof roleFilter)}><option value="all">All roles</option><option value="admin">Administrators</option><option value="employee">Salespeople</option><option value="virtual_assistant">Virtual assistants</option><option value="recruiter">Reviewers</option><option value="viewer">Viewers</option></select></div>
       </section>
 
       <section className="team-grid">
@@ -167,7 +168,7 @@ export function TeamPage() {
             <div>
               <h3>{[member.firstName, member.lastName].filter(Boolean).join(" ") || "Team member"}</h3>
               <p>{member.email}</p>
-              <span className="role-chip">{member.role.replace("_", " ")}</span>
+              <span className="role-chip">{displayRole(member.role)}</span>
             </div>
             <i className={member.isActive ? "active" : ""} title={member.isActive ? "Active" : "Inactive"} />
             {isAdmin && <button className="card-action" onClick={() => openEdit(member)}><Pencil size={14} />Manage</button>}
@@ -195,7 +196,7 @@ export function TeamPage() {
             <label className="form-span">Email<input required type="email" maxLength={254} disabled={Boolean(editing)} value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} /></label>
             <label>First name<input required maxLength={80} value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} /></label>
             <label>Last name<input required maxLength={80} value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} /></label>
-            <label>Role<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as WorkspaceRole })}><option value="admin">Administrator</option><option value="employee">Employee / salesperson</option><option value="virtual_assistant">Virtual assistant</option><option value="recruiter">Recruiter reviewer</option><option value="viewer">Read-only viewer</option></select></label>
+            <label>Role<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value as WorkspaceRole })}><option value="admin">Administrator</option><option value="employee">Employee / salesperson</option><option value="virtual_assistant">Virtual assistant</option><option value="recruiter">Reviewer</option><option value="viewer">Read-only viewer</option></select></label>
             {editing && <label>Access status<select value={form.isActive ? "active" : "inactive"} onChange={(event) => setForm({ ...form, isActive: event.target.value === "active" })}><option value="active">Active</option><option value="inactive">Inactive</option></select></label>}
             <label className="form-span">{editing ? "New password (optional)" : "Temporary password"}<PasswordInput required={!editing} minLength={14} maxLength={200} autoComplete="new-password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} /><small>{editing ? "Leave blank to keep the current password. Resetting it revokes existing sessions." : "Use at least 14 characters and share it securely. A verification code is sent separately. Members must change their temporary password at first sign-in."}</small></label>
           </div>

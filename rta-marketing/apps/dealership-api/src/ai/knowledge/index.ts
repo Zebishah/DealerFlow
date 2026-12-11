@@ -18,8 +18,8 @@ export const knowledgeEntries: readonly KnowledgeEntry[] = [
     id: "security",
     topic: "security",
     title: "Security and access control",
-    content: "The dealership API uses server-managed opaque HTTP-only sessions, hashed session tokens, CSRF protection for mutations, workspace and role checks, safe errors, request limits, and audit events. Recruiter demo access is restricted and does not grant administrative mutation privileges.",
-    keywords: ["security", "rbac", "role", "permission", "session", "csrf", "recruiter", "access"],
+    content: "The dealership API uses server-managed opaque HTTP-only sessions, hashed session tokens, CSRF protection for mutations, workspace and role checks, safe errors, request limits, and audit events. Reviewer preview access is restricted and does not grant administrative mutation privileges.",
+    keywords: ["security", "rbac", "role", "permission", "session", "csrf", "recruiter", "reviewer", "access"],
   },
   {
     id: "architecture",
@@ -45,9 +45,9 @@ export const knowledgeEntries: readonly KnowledgeEntry[] = [
   {
     id: "demo",
     topic: "demo",
-    title: "Recruiter demo",
-    content: "The recruiter demo is a seeded, verified recruiter account with broad read access to sanitized demo workspace data. It can explore product workflows but cannot silently approve access, alter protected records, or bypass existing permissions.",
-    keywords: ["recruiter", "demo", "portfolio", "show", "access"],
+    title: "Reviewer preview",
+    content: "The reviewer preview uses a seeded, verified reviewer account with broad read access to sanitized demo workspace data. It can explore product workflows but cannot silently approve access, alter protected records, or bypass existing permissions.",
+    keywords: ["recruiter", "reviewer", "demo", "portfolio", "show", "access"],
   },
   {
     id: "modules",

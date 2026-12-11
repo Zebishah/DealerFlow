@@ -67,7 +67,7 @@ function entityType(path: string): AssistantRequest["context"]["entityType"] {
 function initialSuggestions(authenticated: boolean): string[] {
   return authenticated
     ? ["Summarize my dashboard", "Find vehicles in inventory", "How does lead visibility work?"]
-    : ["What does Dealer Flow do?", "How does the recruiter demo work?", "How is the platform secured?"];
+    : ["What does Dealer Flow do?", "How does the reviewer preview work?", "How is the platform secured?"];
 }
 
 type AssistantIconName = "sparkles" | "arrow" | "close" | "reset" | "shield" | "grid" | "play" | "chart" | "search" | "book";

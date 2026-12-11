@@ -1,3 +1,4 @@
+import { displayRole } from "../lib/display-role";
 import { PasswordInput } from "../components/PasswordInput";
 import { useMutation } from "@tanstack/react-query";
 import { KeyRound, Save, ShieldCheck, User } from "lucide-react";
@@ -53,7 +54,7 @@ export function ProfilePage() {
     <section className="settings-grid">
       <form className="surface settings-card" onSubmit={saveProfile}>
         <header><span><User /></span><div><h3>Profile information</h3><p>Your role and email are controlled by an administrator.</p></div></header>
-        <div className="settings-fields"><label>Email<input value={user?.email ?? ""} disabled /></label><label>Role<input className="capitalize" value={user?.role.replace("_", " ") ?? ""} disabled /></label><label>First name<input required minLength={1} maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Last name<input required minLength={1} maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label></div>
+        <div className="settings-fields"><label>Email<input value={user?.email ?? ""} disabled /></label><label>Role<input className="capitalize" value={user ? displayRole(user.role) : ""} disabled /></label><label>First name<input required minLength={1} maxLength={80} value={firstName} onChange={(event) => setFirstName(event.target.value)} /></label><label>Last name<input required minLength={1} maxLength={80} value={lastName} onChange={(event) => setLastName(event.target.value)} /></label></div>
         <footer><LoadingButton loading={profile.isPending} loadingLabel="Saving…"><Save size={16} />Save profile</LoadingButton></footer>
       </form>
       <form className="surface settings-card" onSubmit={changePassword}>
