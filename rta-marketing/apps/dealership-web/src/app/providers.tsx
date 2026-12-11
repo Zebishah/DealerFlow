@@ -28,6 +28,7 @@ function AssistantMount() {
     <RtaAssistant
       key={user ? `${user.id}:${user.workspaceId ?? "platform"}` : "public"}
       authenticated={Boolean(user)}
+      showLauncher={!user || !path.startsWith("/app/")}
       path={path}
       navigate={navigate}
       request={async (input) => {

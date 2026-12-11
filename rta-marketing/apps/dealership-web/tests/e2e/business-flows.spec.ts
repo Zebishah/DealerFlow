@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { viewerPreview } from "../../../dealership-api/src/modules/dealership/viewer-preview";
 
 const user = {
   id: "demo-recruiter",
@@ -51,6 +52,7 @@ async function mockRecruiterApi(page: Page, role = "recruiter") {
     if (path.endsWith("/auth/session")) return route.fulfill({ json: { data: { user: currentUser, csrfToken: "test-csrf" } } });
     if (path.endsWith("/dealership/bootstrap")) return route.fulfill({ json: { data: { workspace: { id: "demo-workspace", name: "RTA Demo Workspace", mode: "demo" }, user: currentUser, team: [currentUser], leadSources: [], financeProviders: [] } } });
     if (path.endsWith("/dealership/summary")) return route.fulfill({ json: { data: summary } });
+    if (path.endsWith("/dealership/viewer-preview")) return route.fulfill({ json: { data: viewerPreview() } });
     if (path.endsWith("/customer-operations/my-day")) return route.fulfill({ json: { data: { counts: { newLeads: 1, dueToday: 0, overdue: 1, appointmentsToday: 0, confirmations: 0, escalations: 0 }, priority: [] } } });
     if (path.endsWith("/customer-operations/performance")) return route.fulfill({ json: { data: { leadsContacted: 2, followUpsCompleted: 4, appointmentsBooked: 3, appointmentsCompleted: 1, overdueFollowUps: 0 } } });
     if (path.endsWith("/customer-operations/admin-overview")) return route.fulfill({ json: { data: { totals: { activeTeamMembers: 2, newLeads: 1, overdueFollowUps: 1, openThreads: 1 }, workloads: [] } } });
@@ -215,7 +217,7 @@ test("viewer is redirected away from the admin-only source controls", async ({ p
   await mockRecruiterApi(page, "viewer");
   await page.goto("/app/source-control");
   await expect(page).toHaveURL(/\/app\/overview$/);
-  await expect(page.getByRole("heading", { name: /Your dealership pipeline at a glance|A clear view of team readiness/ })).toBeVisible();
+  await expect(page.getByText("Read-only portfolio demonstration")).toBeVisible();
 });
 
 test("employee sees today operations and can accept a VA handoff", async ({ page }) => {
