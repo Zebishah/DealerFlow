@@ -12,3 +12,4 @@ test-results/
 *.log
 ERROR-*.png
 scrape-artifacts/
+**/dist/

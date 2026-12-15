@@ -15,16 +15,16 @@ Upstash Redis provides distributed limits, AI quotas, and short-lived caches; it
 is not the current scraper queue. Older BullMQ/Azure and AWS SQS/Lambda paths
 remain documented reference implementations.
 
-Start with the [project guide](rta-marketing/README.md), then see the
-[current production architecture](rta-marketing/docs/architecture/current-production.md),
-[portfolio brief](rta-marketing/docs/PORTFOLIO.md), and
-[deployment guide](rta-marketing/docs/deployment/platform.md).
+Start with the [project guide](PROJECT.md), then see the
+[current production architecture](docs/architecture/current-production.md),
+[portfolio brief](docs/PORTFOLIO.md), and
+[deployment guide](docs/deployment/platform.md).
 
 ## Live demo
 
-**[Open the DealerFlow live demo](https://dealer-flow-kappa.vercel.app/)** · [Architecture](rta-marketing/docs/architecture/current-production.md)
+**[Open the DealerFlow live demo](https://dealer-flow-kappa.vercel.app/)** · [Architecture](docs/architecture/current-production.md)
 
-The recruiter demo described in the [portfolio brief](rta-marketing/docs/PORTFOLIO.md) uses sanitized data and role-limited access.
+The recruiter demo described in the [portfolio brief](docs/PORTFOLIO.md) uses sanitized data and role-limited access.
 
 ## Why this project matters
 
@@ -47,27 +47,27 @@ which integrations are live and which remain reference-only.
 
 ## Product walkthrough
 
-Use the [live demo](https://dealer-flow-kappa.vercel.app/) to explore the overview dashboard, vehicle intelligence, analytics, and source-health workspace. Screenshots are not included until recruiter-safe captures have been verified; see the [capture guidelines](rta-marketing/docs/screenshots/README.md).
+Use the [live demo](https://dealer-flow-kappa.vercel.app/) to explore the overview dashboard, vehicle intelligence, analytics, and source-health workspace. Screenshots are not included until recruiter-safe captures have been verified; see the [capture guidelines](docs/screenshots/README.md).
 
 ## Testing / quality
 
 The repository includes TypeScript checks, Vitest unit/integration coverage,
 Playwright business smoke flows, axe accessibility checks, linting, builds,
 database migrations, Docker definitions, and GitHub Actions CI. See the
-[portfolio brief](rta-marketing/docs/PORTFOLIO.md) for the quality boundary.
+[portfolio brief](docs/PORTFOLIO.md) for the quality boundary.
 
-For a guide to the active applications, reference worker architecture, and technical documentation, see the [documentation index](rta-marketing/docs/README.md).
+For a guide to the active applications, reference worker architecture, and technical documentation, see the [documentation index](docs/README.md).
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
-| `rta-marketing/apps/dealership-web/` | React dealership workspace and public inventory |
-| `rta-marketing/apps/dealership-api/` | Express API, authentication, domain data, and Apify acquisition |
-| `rta-marketing/apps/scraping-actor/` | On-demand vehicle acquisition Actor |
-| `rta-marketing/apps/scraping-*` | Retained scraping applications and worker alternatives |
-| `rta-marketing/packages/` | Shared database, source adapters, contracts, and assistant UI |
-| `rta-marketing/docs/` | Architecture, operations, deployment, and portfolio evidence |
+| `apps/web/` | React dealership workspace and public inventory |
+| `apps/api/` | Express API, authentication, domain data, and Apify acquisition |
+| `apps/scraping-actor/` | On-demand vehicle acquisition Actor |
+| `apps/scraping-*` | Retained scraping applications and worker alternatives |
+| `packages/` | Shared database, source adapters, contracts, and assistant UI |
+| `docs/` | Architecture, operations, deployment, and portfolio evidence |
 
 ## Local setup
 
@@ -75,17 +75,17 @@ Use Node.js 22+, npm, and PostgreSQL. Start from the repository root:
 
 ```bash
 git clone https://github.com/Zebishah/DealerFlow.git
-cd DealerFlow/rta-marketing
+cd DealerFlow
 npm ci
-cp apps/dealership-api/.env.example apps/dealership-api/.env
-cp apps/dealership-web/.env.example apps/dealership-web/.env
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
 docker compose up -d
 ```
 
-Configure the API's database connection, independent session/CSRF secrets, allowed browser origin, and frontend URL. The Compose database uses the local credentials in `docker-compose.yml`; hosted Neon uses separate pooled and migration URLs. Follow the [environment guide](rta-marketing/docs/deployment/environment.md). Apify credentials are required for on-demand acquisition; Redis, document storage, email, and AI need their own configuration when enabled.
+Configure the API's database connection, independent session/CSRF secrets, allowed browser origin, and frontend URL. The Compose database uses the local credentials in `docker-compose.yml`; hosted Neon uses separate pooled and migration URLs. Follow the [environment guide](docs/deployment/environment.md). Apify credentials are required for on-demand acquisition; Redis, document storage, email, and AI need their own configuration when enabled.
 
 ```bash
-# From DealerFlow/rta-marketing/
+# From DealerFlow/
 npm run db:migrate --workspace=@rta/dealership-api
 npm run dev:dealership-api
 ```
@@ -93,16 +93,16 @@ npm run dev:dealership-api
 In another terminal:
 
 ```bash
-# From DealerFlow/rta-marketing/
+# From DealerFlow/
 npm run dev:dealership-web
 ```
 
-The API example uses port 5000 and the web application uses port 5173. Seed only a disposable demonstration database using the documented seed configuration. See [Docker deployment](rta-marketing/docs/deployment/docker.md) for the full optional stack.
+The API example uses port 5000 and the web application uses port 5173. Seed only a disposable demonstration database using the documented seed configuration. See [Docker deployment](docs/deployment/docker.md) for the full optional stack.
 
 ## Development checks
 
 ```bash
-# From DealerFlow/rta-marketing/
+# From DealerFlow/
 npm run typecheck
 npm run lint
 npm test
@@ -113,4 +113,4 @@ Tests that require PostgreSQL, external providers, or browser execution need the
 
 ## Branding compatibility
 
-The product name is **Dealer Flow** across the interface, email, assistant, and documentation. Existing `rta-marketing/` paths, `@rta/*` workspace packages, database identifiers, and deployment addresses remain compatible with the existing infrastructure. Set `EMAIL_FROM_NAME=Dealer Flow` in deployments that already override the email sender name.
+The product name is **Dealer Flow** across the interface, email, assistant, and documentation. Existing `` paths, `@rta/*` workspace packages, database identifiers, and deployment addresses remain compatible with the existing infrastructure. Set `EMAIL_FROM_NAME=Dealer Flow` in deployments that already override the email sender name.
