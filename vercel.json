@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/rta-api/:path*",
-      "destination": "https://rta-dealership-api.onrender.com/api/v1/:path*"
+      "destination": "https://p01--rta-dealership-api--bhd77qg68qdb.code.run/api/v1/:path*"
     },
     {
       "source": "/((?!(?:api|rta-api)(?:/|$)).*)",
